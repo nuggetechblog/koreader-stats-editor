@@ -41,20 +41,6 @@
 
 ---
 
-## 部署至 GitHub Pages
-
-1. 在 GitHub 建立一個新的公開儲存庫（例如 `koreader-stats-editor`）。
-2. 上傳本壓縮檔解壓後的所有檔案（`index.html`、`README.md`、`README.zh-TW.md`、`LICENSE`、`.gitignore`）。
-3. 前往 **Settings → Pages → Build and deployment**。
-4. 將 **Source** 設為 **Deploy from a branch**，分支選擇 `main`、資料夾選擇 `/ (root)`，點擊 **Save**。
-5. 等待約 1 分鐘即可透過 `https://<你的帳號>.github.io/<儲存庫名稱>/` 使用。
-
----
-
-## 隱私保護
-
-所有資料處理皆於你的裝置瀏覽器端完成。隨附的 `.gitignore` 已預設排除 `*.sqlite`、`*.sqlite3` 與 `*.db` 檔案，避免不小心將個人閱讀紀錄提交至 GitHub。
-
 ## 授權條款
 
 MIT License — 詳見 [LICENSE](LICENSE)。
