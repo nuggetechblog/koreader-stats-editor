@@ -8,6 +8,16 @@ Works smoothly on **Android, iPhone, iPad, and desktop** browsers (and pairs sea
 
 ---
 
+## Screenshots
+
+![KOReader Stats Editor Overview](screenshots/overview.png)
+
+| Add Reading Hours | Books Library |
+| :---: | :---: |
+| ![Add Reading Hours](screenshots/add-hours.png) | ![Books Library](screenshots/books.png) |
+
+---
+
 ## Features
 
 - **100% Local & Offline** — All parsing, editing, merging, and SQLite3 writing run directly on your device inside a single `index.html` file.
@@ -21,6 +31,26 @@ Works smoothly on **Android, iPhone, iPad, and desktop** browsers (and pairs sea
 
 ---
 
+## How to Use
+
+1. **Get your file**
+   - **KOReader (Android):** `/storage/emulated/0/koreader/settings/statistics.sqlite3` — **force-close KOReader** first so recent page turns are flushed to disk.
+   - **Kobo:** `.kobo/KoboReader.sqlite` over USB (one-way import only).
+2. **Open the app**
+   - Open `index.html` in Chrome, Safari, or Firefox (even offline), or tap **Try Demo Library** to explore first.
+   - Drop or select **one or multiple files**—picking 2+ files automatically merges them into one library.
+3. **Edit your stats**
+   - **+ Add Hours:** Log extra reading time onto any existing or new book (single day or spread across a date range).
+   - **Books:** Tap any book to edit metadata, pages, highlights, notes, merge duplicate entries, or delete it.
+   - **Sessions:** Filter by book or date, or open **Spikes (> 10 min/page)** to delete accidental rows or cap them at 5 minutes.
+   - Use **Undo** in the top bar anytime to revert your last change.
+4. **Export & replace safely**
+   - Tap **Export** to review the before/after diff.
+   - Download **Original Backup** first, then download your edited `statistics.sqlite3`.
+   - With **KOReader force-closed**, copy the new file back to `koreader/settings/statistics.sqlite3` and reopen KOReader.
+
+---
+
 ## Format Support & Limitations
 
 | Platform | File / Input | Support | Limitations |
@@ -28,16 +58,6 @@ Works smoothly on **Android, iPhone, iPad, and desktop** browsers (and pairs sea
 | **KOReader** | `statistics.sqlite3` | Full two-way read & write | Exact per-page timestamps and durations. Always **force-close KOReader** before replacing the file so memory doesn't overwrite your edits. |
 | **Kobo** | `KoboReader.sqlite` | **One-way import only** | Writing back to `KoboReader.sqlite` is intentionally unsupported because it risks database corruption. Real daily sessions are read from `AnalyticsEvents` when present, but **Kobo clears that table on Wi-Fi sync**; missing history is estimated from `TimeSpentReading` anchored to `DateLastRead`. |
 | **Boox NeoReader** | Not directly supported | Manual entry only | NeoReader keeps reading time in private Android storage with no built-in stats export. Use **+ Add Hours** to log Boox books manually, or install KOReader on your Boox device. |
-
----
-
-## Quick Start (Replacing `statistics.sqlite3` Safely)
-
-1. **Locate your file** (Android example): `/storage/emulated/0/koreader/settings/statistics.sqlite3`
-2. **Force-close KOReader** before copying the file out or back in (KOReader buffers recent page turns in memory and flushes every 50 turns, on close, or on suspend).
-3. Open `index.html` in your browser (or your GitHub Pages link) and drop one or more files.
-4. Make your edits, review the before/after diff in **Export**, save an **Original Backup**, and download your edited `statistics.sqlite3`.
-5. Copy the new file back to `koreader/settings/statistics.sqlite3` and reopen KOReader.
 
 ---
 

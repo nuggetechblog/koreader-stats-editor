@@ -8,6 +8,16 @@
 
 ---
 
+## 畫面預覽
+
+![KOReader Stats Editor 總覽](screenshots/overview.png)
+
+| 新增閱讀時數 | 書籍清單 |
+| :---: | :---: |
+| ![新增閱讀時數](screenshots/add-hours.png) | ![書籍清單](screenshots/books.png) |
+
+---
+
 ## 主要功能
 
 - **完全本機離線運作**：所有解析、編輯、合併與 SQLite3 寫入都在單一 `index.html` 檔案內於本機完成。
@@ -21,6 +31,26 @@
 
 ---
 
+## 使用方式
+
+1. **準備統計檔案**
+   - **KOReader（Android）：** 檔案位於 `/storage/emulated/0/koreader/settings/statistics.sqlite3`。複製前請先**強制關閉 KOReader**，確保近期翻頁紀錄已寫入檔案。
+   - **Kobo：** 透過 USB 取得 `.kobo/KoboReader.sqlite`（僅支援單向匯入）。
+2. **開啟編輯器**
+   - 在 Chrome、Safari 或 Firefox 開啟 `index.html`（離線也可用），或先點「**試用範例書庫**」體驗介面。
+   - 選取或拖放**一個或多個檔案**；同時選取兩個以上檔案時會自動合併。
+3. **編輯與清理資料**
+   - **+ 新增時數：** 為現有或新增的書籍補登閱讀時間（可選單日或分散至多日）。
+   - **書籍：** 點擊任意書籍即可修改書名、作者、頁數、劃線／筆記數、合併重複書籍或刪除。
+   - **紀錄：** 可依書籍或日期篩選，或切換至「**異常長停留 (> 10 分/頁)**」刪除誤觸紀錄或統一縮短為 5 分鐘。
+   - 隨時可點擊上方「**復原**」還原上一步操作。
+4. **安全匯出與覆蓋**
+   - 點擊「**匯出**」檢視修改前後的差異。
+   - 建議先點「**下載原始備份**」，再下載編輯後的 `statistics.sqlite3`。
+   - 確認 **KOReader 已強制關閉**後，將新檔案覆蓋回 `koreader/settings/statistics.sqlite3`，再重新開啟 KOReader。
+
+---
+
 ## 格式支援與限制說明
 
 | 平台 | 檔案／來源 | 支援程度 | 限制說明 |
@@ -28,16 +58,6 @@
 | **KOReader** | `statistics.sqlite3` | 完整雙向讀寫 | 精確保留每頁時間戳記與停留秒數。覆蓋回裝置前請務必**強制關閉 KOReader**，以免記憶體中的舊資料蓋過修改。 |
 | **Kobo** | `KoboReader.sqlite` | **僅支援單向匯入** | 不支援回寫 `KoboReader.sqlite`，避免損毀 Kobo 內部索引或資料庫。若 `AnalyticsEvents` 尚未被 Wi-Fi 同步清除，會優先讀取真實單日閱讀紀錄；已清除的舊書時數則依 `TimeSpentReading` 搭配 `DateLastRead` 回推補齊。 |
 | **Boox NeoReader** | 不支援直接匯入 | 僅手動補登 | NeoReader 將閱讀時間存於 Android 私有空間，沒有內建統計匯出功能。建議使用「**+ 新增時數**」手動補登，或在 Boox 上安裝 KOReader。 |
-
----
-
-## 使用步驟（安全替換 `statistics.sqlite3`）
-
-1. **找到檔案位置**（以 Android 為例）：`/storage/emulated/0/koreader/settings/statistics.sqlite3`
-2. **先強制關閉 KOReader**，再複製檔案出來或覆蓋回去（KOReader 會將近期翻頁暫存在記憶體，每 50 頁、關閉書籍或休眠時才寫入）。
-3. 用瀏覽器開啟 `index.html`（或你的 GitHub Pages 網址），選擇或拖放一個以上的檔案。
-4. 編輯完成後，在「**匯出**」視窗確認修改前後差異，建議先下載「**下載原始備份**」，再下載編輯後的 `statistics.sqlite3`。
-5. 將新檔案放回 `koreader/settings/statistics.sqlite3` 並重新開啟 KOReader。
 
 ---
 
