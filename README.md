@@ -41,20 +41,6 @@ Works smoothly on **Android, iPhone, iPad, and desktop** browsers (and pairs sea
 
 ---
 
-## Publish on GitHub Pages
-
-1. Create a new public repository on GitHub (e.g., `koreader-stats-editor`).
-2. Upload all files from this bundle (`index.html`, `README.md`, `README.zh-TW.md`, `LICENSE`, `.gitignore`).
-3. Go to **Settings → Pages → Build and deployment**.
-4. Set **Source** to **Deploy from a branch**, pick `main` and `/ (root)`, then click **Save**.
-5. After about a minute, your app will be live at `https://<your-username>.github.io/<repo-name>/`.
-
----
-
-## Privacy
-
-Everything runs client-side in your browser. `.sqlite`, `.sqlite3`, and `.db` files are ignored by `.gitignore` so you won't accidentally commit personal reading history.
-
 ## License
 
 MIT License — see [LICENSE](LICENSE).
