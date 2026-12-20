@@ -2,6 +2,8 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
+免責聲明：本工具完全由 Gemini 開發，使用者僅負責提供方向與指導。
+
 這是一個 **100% 離線、單一檔案、適合手機操作的網頁工具**，內建純 JavaScript 撰寫的 SQLite3 讀寫引擎，讓你在瀏覽器裡直接編輯、清理與合併電子書閱讀統計資料。全程本機處理、零上傳、不需伺服器，載入後免連網即可使用。
 
 支援 **Android、iPhone、iPad 與電腦瀏覽器**，並可與 **KOReader Wrapped** 無縫搭配使用。
