@@ -1,0 +1,3839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e293b" />
+  <title>KOReader Stats Editor — Offline Mobile Editor</title>
+  <style>
+    :root {
+      --bg: #f6f5f1;
+      --surface: #ffffff;
+      --surface-2: #efede7;
+      --border: #dfdbd2;
+      --text: #1c1c1e;
+      --text-muted: #5f6368;
+      --accent: #2f6f4e;
+      --accent-hover: #24573c;
+      --accent-soft: #e4f0e9;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --nav-h: 68px;
+      --top-h: 58px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #121316;
+      --surface: #1b1d22;
+      --surface-2: #252830;
+      --border: #323640;
+      --text: #f3f4f6;
+      --text-muted: #a1a7b3;
+      --accent: #4aa374;
+      --accent-hover: #5db888;
+      --accent-soft: rgba(74, 163, 116, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--top-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .offline-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .lang-btn {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 9px;
+      min-height: 36px;
+      border-radius: 9px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .lang-btn:hover { background: var(--surface-2); }
+    @media (max-width: 520px) {
+      .offline-pill { display: none; }
+      .brand-title { font-size: 13.5px; }
+      .topbar { padding: 0 8px; gap: 5px; }
+      .top-actions { gap: 4px; }
+      .lang-btn { font-size: 11.5px; padding: 0 7px; min-height: 34px; }
+      .icon-btn { width: 34px; min-height: 34px; }
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    button, .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.08s ease, border-color 0.15s ease, opacity 0.15s ease;
+      background: var(--surface-2);
+      color: var(--text);
+      min-height: 40px;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-2); }
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .btn-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+    .btn-sm {
+      font-size: 12.5px;
+      padding: 6px 10px;
+      min-height: 32px;
+      border-radius: 8px;
+    }
+    .icon-btn {
+      padding: 0;
+      width: 36px;
+      min-height: 36px;
+      border-radius: 9px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .icon-btn:hover:not(:disabled) { background: var(--surface-2); }
+
+    .badge-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--amber);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Layout Container */
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 16px 14px calc(var(--nav-h) + 28px);
+    }
+
+    /* Desktop inline tabs */
+    .desktop-tabs {
+      display: none;
+      gap: 6px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .desktop-tabs button {
+      flex: 1;
+      background: transparent;
+      color: var(--text-muted);
+      min-height: 38px;
+      font-size: 13.5px;
+    }
+    .desktop-tabs button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Mobile bottom nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      height: var(--nav-h);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .bottom-nav button {
+      flex-direction: column;
+      gap: 3px;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      min-height: 100%;
+    }
+    .bottom-nav button.active {
+      color: var(--accent);
+    }
+    .bottom-nav button.active .nav-icon-wrap {
+      background: var(--accent-soft);
+    }
+    .nav-icon-wrap {
+      width: 44px;
+      height: 28px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s ease;
+    }
+
+    @media (min-width: 720px) {
+      .desktop-tabs { display: flex; }
+      .bottom-nav { display: none; }
+      .container { padding: 20px 20px 44px; }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: -4px 0 12px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 28px 18px;
+      text-align: center;
+      background: var(--surface);
+      transition: border-color 0.15s ease, background 0.15s ease;
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone h2 {
+      font-size: 17px;
+      margin: 10px 0 6px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .dropzone p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin: 0 0 16px;
+    }
+    .drop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* Notice Banner */
+    .notice {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      margin-bottom: 14px;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .notice > div {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .notice > div:last-child {
+      flex: 1;
+    }
+    .notice-amber {
+      background: var(--amber-soft);
+      color: var(--text);
+      border: 1px solid rgba(180, 83, 9, 0.25);
+    }
+    .notice-green {
+      background: var(--accent-soft);
+      color: var(--text);
+      border: 1px solid rgba(47, 111, 78, 0.25);
+    }
+    .notice strong { font-weight: 700; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 560px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: 3px;
+      line-height: 1.15;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Mini Bar Chart */
+    .chart-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 110px;
+      padding-top: 12px;
+    }
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+    .bar {
+      width: 100%;
+      max-width: 28px;
+      background: var(--accent);
+      border-radius: 5px 5px 2px 2px;
+      min-height: 3px;
+      transition: height 0.25s ease;
+    }
+    .bar.zero {
+      background: var(--surface-2);
+      height: 3px !important;
+    }
+    .bar-lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .form-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    input[type="time"],
+    select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 15px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 42px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+    .segmented {
+      display: flex;
+      background: var(--surface-2);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      gap: 3px;
+    }
+    .segmented button {
+      flex: 1;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 7px 10px;
+      min-height: 34px;
+      border-radius: 7px;
+    }
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .chip {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      min-height: 30px;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Preview Box */
+    .preview-box {
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 13px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+    .preview-box .pv-val { font-size: 16px; font-weight: 700; color: var(--accent); }
+    .preview-box .pv-lbl { font-size: 11px; color: var(--text-muted); }
+
+    /* Book List */
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .toolbar input[type="text"] { flex: 1; min-width: 160px; }
+    .toolbar select { width: auto; min-width: 130px; }
+
+    .book-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .book-item:hover { border-color: var(--accent); }
+    .book-info { min-width: 0; flex: 1; }
+    .book-title {
+      font-weight: 700;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .book-author {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .book-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .progress-track {
+      height: 5px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 7px;
+      max-width: 240px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+    .book-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .book-hours {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--accent);
+    }
+
+    /* Session Row */
+    .session-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .session-item.spike {
+      border-color: rgba(180, 83, 9, 0.55);
+      background: var(--amber-soft);
+    }
+    .session-info { min-width: 0; flex: 1; }
+    .session-book {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .session-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .session-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+    .tag-amber { background: rgba(180, 83, 9, 0.16); color: var(--amber); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.48);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 600px) {
+      .modal-backdrop { align-items: center; padding: 20px; }
+    }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 18px 18px 0 0;
+      padding: 18px 18px 24px;
+      box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.2);
+    }
+    @media (min-width: 600px) {
+      .modal { border-radius: 16px; }
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .modal-footer {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: calc(var(--nav-h) + 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: min(92vw, 380px);
+      pointer-events: none;
+    }
+    @media (min-width: 720px) {
+      .toast-container { bottom: 22px; }
+    }
+    .toast {
+      background: #1c1c1e;
+      color: #fff;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      text-align: center;
+      animation: fadeUp 0.2s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hidden { display: none !important; }
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .diff-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .diff-card {
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .diff-card .d-lbl { font-size: 11.5px; color: var(--text-muted); }
+    .diff-card .d-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .section-view { display: none; }
+    .section-view.active { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+        </svg>
+      </div>
+      <span class="brand-title">KOReader Stats Editor</span>
+      <span class="offline-pill">100% Offline</span>
+    </div>
+    <div class="top-actions">
+      <button id="langBtn" class="lang-btn" title="Switch language / 切換語言" aria-label="Switch language">繁體中文</button>
+      <button id="undoBtn" class="icon-btn" title="Undo last edit" aria-label="Undo" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+        </svg>
+      </button>
+      <button id="themeBtn" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">
+        <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+      <button id="exportTopBtn" class="btn-primary btn-sm" disabled>
+        Export
+        <span id="changeCountBadge" class="badge-dot hidden">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Desktop Tabs -->
+    <nav class="desktop-tabs" aria-label="Primary sections">
+      <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="add">+ Add Hours</button>
+      <button data-tab="books">Books</button>
+      <button data-tab="sessions">Sessions</button>
+    </nav>
+
+    <!-- VIEW 1: OVERVIEW -->
+    <section id="view-overview" class="section-view active">
+      <div id="emptyWelcome">
+        <div id="dropzone" class="dropzone">
+          <div style="color: var(--accent);">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="5" rx="9" ry="3"/>
+              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+            </svg>
+          </div>
+          <h2>Open your <span class="mono">statistics.sqlite3</span></h2>
+          <p>Drop KOReader (<span class="mono">.sqlite3</span>) or Kobo (<span class="mono">KoboReader.sqlite</span>) files—100% locally, zero uploads.</p>
+          <div class="drop-actions">
+            <button id="pickFileBtn" class="btn-primary">Choose File(s)</button>
+            <button id="loadDemoBtn" class="btn-ghost">Try Demo Library</button>
+          </div>
+          <input id="fileInput" type="file" accept=".sqlite3,.sqlite,.db,*/*" multiple class="hidden" />
+          <input id="mergeFileInput" type="file" accept=".sqlite3,.sqlite,.db,*/*" multiple class="hidden" />
+        </div>
+
+        <div class="notice notice-amber" style="margin-top: 14px;">
+          <div style="font-size:18px; line-height:1; flex-shrink:0;">&#9888;&#65039;</div>
+          <div>
+            <strong>Before replacing on your device:</strong> On Android, find the file at <span class="mono">/storage/emulated/0/koreader/settings/statistics.sqlite3</span>. Always <strong>force-close KOReader</strong> before copying your edited file back so it doesn't overwrite your changes from memory.
+          </div>
+        </div>
+        <div class="card" id="formatLimitsCard" style="margin-top:14px;">
+          <div class="card-title" id="formatLimitsTitle">Format Support &amp; Limitations</div>
+          <div id="formatLimitsBody" style="font-size:13px; color:var(--text-muted); display:grid; gap:10px;">
+            <div><strong style="color:var(--text);">KOReader (.sqlite3):</strong> Full two-way read/write with exact per-page timestamps and durations.</div>
+            <div><strong style="color:var(--text);">Kobo (KoboReader.sqlite):</strong> <strong>One-way import only</strong>—writing back to Kobo risks database corruption. Real daily sessions are read from <span class="mono">AnalyticsEvents</span> when present, but Kobo wipes that table on Wi-Fi sync; missing history is estimated from <span class="mono">TimeSpentReading</span> anchored to <span class="mono">DateLastRead</span>.</div>
+            <div><strong style="color:var(--text);">Boox NeoReader:</strong> Not directly supported—NeoReader keeps reading time in private Android storage with no built-in stats export. Use <strong>+ Add Hours</strong> to log Boox books manually, or install KOReader on your Boox device.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="loadedOverview" class="hidden">
+        <div class="notice notice-green" style="align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <div>
+            <strong id="loadedFileName">statistics.sqlite3</strong>
+            <div style="font-size:12px; color:var(--text-muted);" id="loadedMeta">Ready to edit locally</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button id="mergeFileBtn" class="btn-ghost btn-sm">Merge .sqlite3</button>
+            <button id="switchFileBtn" class="btn-ghost btn-sm">Replace</button>
+            <button id="quickAddBtn" class="btn-primary btn-sm">+ Add Hours</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Total Time</div>
+            <div class="kpi-value mono" id="kpiHours">0.0h</div>
+            <div class="kpi-sub" id="kpiMins">0 mins total</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Books</div>
+            <div class="kpi-value mono" id="kpiBooks">0</div>
+            <div class="kpi-sub" id="kpiPages">0 page reads</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Reading Days</div>
+            <div class="kpi-value mono" id="kpiDays">0</div>
+            <div class="kpi-sub" id="kpiAvgDay">0m / active day</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Best Streak</div>
+            <div class="kpi-value mono" id="kpiStreak">0d</div>
+            <div class="kpi-sub" id="kpiCurrentStreak">Current: 0d</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Last 14 Days</span>
+            <span class="tag mono" id="chartTotalLabel">0m</span>
+          </div>
+          <div id="miniChart" class="chart-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Quick Actions</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button id="goAddBtn" class="btn-primary">+ Add Reading Hours</button>
+            <button id="goMergeBtn" class="btn-ghost">Merge KOReader / Kobo</button>
+            <button id="goSpikesBtn" class="btn-amber">Inspect Long Spikes (<span id="spikeCountLabel">0</span>)</button>
+            <button id="recalcBtn" class="btn-ghost">Recalculate Totals</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ADD READING HOURS -->
+    <section id="view-add" class="section-view">
+      <div class="card">
+        <div class="card-title">Add Reading Hours</div>
+        <p class="card-sub">Inserts properly spaced rows into <span class="mono">page_stat_data</span> and updates book totals so calendars, streaks, and KOReader Wrapped all reflect the added time.</p>
+
+        <div class="form-grid">
+          <div class="segmented" role="tablist">
+            <button type="button" id="modeExistingBook" class="active">Existing Book</button>
+            <button type="button" id="modeNewBook">+ New Book</button>
+          </div>
+
+          <div id="existingBookFields">
+            <label class="field">
+              Select Book
+              <select id="addBookSelect"></select>
+            </label>
+          </div>
+
+          <div id="newBookFields" class="form-grid hidden">
+            <label class="field">
+              Book Title *
+              <input type="text" id="newBookTitle" placeholder="e.g. Project Hail Mary" />
+            </label>
+            <div class="form-row-2">
+              <label class="field">
+                Author
+                <input type="text" id="newBookAuthor" placeholder="e.g. Andy Weir" />
+              </label>
+              <label class="field">
+                Total Pages
+                <input type="number" id="newBookPages" min="1" value="320" />
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <div class="form-row-2">
+              <label class="field">
+                Hours to Add
+                <input type="number" id="addHoursInput" min="0" max="500" step="1" value="1" />
+              </label>
+              <label class="field">
+                Minutes to Add
+                <input type="number" id="addMinsInput" min="0" max="59" step="1" value="30" />
+              </label>
+            </div>
+            <div class="chip-row" style="margin-top:8px;">
+              <button type="button" class="chip" data-preset-min="30">+30m</button>
+              <button type="button" class="chip" data-preset-min="60">+1h</button>
+              <button type="button" class="chip" data-preset-min="120">+2h</button>
+              <button type="button" class="chip" data-preset-min="180">+3h</button>
+              <button type="button" class="chip" data-preset-min="300">+5h</button>
+            </div>
+          </div>
+
+          <div class="segmented" role="tablist">
+            <button type="button" id="dateModeSingle" class="active">Single Day</button>
+            <button type="button" id="dateModeRange">Spread Across Days</button>
+          </div>
+
+          <div id="singleDateFields" class="form-row-2">
+            <label class="field">
+              Reading Date
+              <input type="date" id="addDateSingle" />
+            </label>
+            <label class="field">
+              Start Time
+              <input type="time" id="addStartTime" value="20:00" />
+            </label>
+          </div>
+
+          <div id="rangeDateFields" class="form-row-2 hidden">
+            <label class="field">
+              Start Date
+              <input type="date" id="addDateStart" />
+            </label>
+            <label class="field">
+              End Date
+              <input type="date" id="addDateEnd" />
+            </label>
+          </div>
+
+          <div class="form-row-2">
+            <label class="field">
+              Start Page (optional)
+              <input type="number" id="addStartPage" min="1" placeholder="Auto" />
+            </label>
+            <label class="field">
+              End Page (optional)
+              <input type="number" id="addEndPage" min="1" placeholder="Auto" />
+            </label>
+          </div>
+
+          <div class="preview-box">
+            <div>
+              <div class="pv-val mono" id="pvRows">0</div>
+              <div class="pv-lbl">Page rows created</div>
+            </div>
+            <div>
+              <div class="pv-val mono" id="pvDays">1</div>
+              <div class="pv-lbl">Day(s) covered</div>
+            </div>
+            <div>
+              <div class="pv-val mono" id="pvSecPage">0s</div>
+              <div class="pv-lbl">Avg per page row</div>
+            </div>
+          </div>
+
+          <button type="button" id="submitAddHoursBtn" class="btn-primary" style="width:100%; min-height:46px; font-size:15px;">
+            Add Reading Time to Database
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: BOOKS -->
+    <section id="view-books" class="section-view">
+      <div class="toolbar">
+        <input type="text" id="bookSearchInput" placeholder="Search title or author..." />
+        <select id="bookSortSelect">
+          <option value="time">Most Time</option>
+          <option value="recent">Recently Read</option>
+          <option value="title">Title A–Z</option>
+          <option value="highlights">Most Highlights</option>
+        </select>
+      </div>
+      <div id="booksList"></div>
+    </section>
+
+    <!-- VIEW 4: SESSIONS -->
+    <section id="view-sessions" class="section-view">
+      <div class="toolbar">
+        <select id="sessionBookFilter" style="flex:1; min-width:160px;">
+          <option value="all">All Books</option>
+        </select>
+        <input type="date" id="sessionDateFilter" style="width:auto;" />
+      </div>
+      <div class="chip-row" style="margin-bottom:12px;">
+        <button type="button" id="filterAllBtn" class="chip active">All Rows</button>
+        <button type="button" id="filterSpikesBtn" class="chip">Spikes (&gt; 10 min/page)</button>
+        <button type="button" id="trimSpikesBtn" class="btn-amber btn-sm hidden" style="margin-left:auto;">Cap Spikes at 5m</button>
+      </div>
+      <div id="sessionsSummary" class="card-sub" style="margin-bottom:10px;"></div>
+      <div id="sessionsList"></div>
+      <div id="sessionsLoadMoreWrap" style="text-align:center; margin-top:10px;"></div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Bottom navigation">
+    <button data-tab="overview" class="active">
+      <div class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+        </svg>
+      </div>
+      <span>Overview</span>
+    </button>
+    <button data-tab="add">
+      <div class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>
+        </svg>
+      </div>
+      <span>Add Hours</span>
+    </button>
+    <button data-tab="books">
+      <div class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+      </div>
+      <span>Books</span>
+    </button>
+    <button data-tab="sessions">
+      <div class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>
+        </svg>
+      </div>
+      <span>Sessions</span>
+    </button>
+  </nav>
+
+  <!-- Book Edit Modal -->
+  <div id="bookModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bookModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="bookModalTitle">Edit Book</h3>
+        <button class="icon-btn" data-close-modal="bookModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          Title
+          <input type="text" id="editBookTitle" />
+        </label>
+        <label class="field">
+          Authors
+          <input type="text" id="editBookAuthors" />
+        </label>
+        <div class="form-row-2">
+          <label class="field">
+            Series
+            <input type="text" id="editBookSeries" />
+          </label>
+          <label class="field">
+            Language
+            <input type="text" id="editBookLang" placeholder="en" />
+          </label>
+        </div>
+        <div class="form-row-3">
+          <label class="field">
+            Pages
+            <input type="number" id="editBookPages" min="0" />
+          </label>
+          <label class="field">
+            Highlights
+            <input type="number" id="editBookHighlights" min="0" />
+          </label>
+          <label class="field">
+            Notes
+            <input type="number" id="editBookNotes" min="0" />
+          </label>
+        </div>
+        <label class="field">
+          Merge this book into another (optional)
+          <div style="display:flex; gap:8px;">
+            <select id="mergeTargetSelect" style="flex:1;"></select>
+            <button type="button" id="mergeBookBtn" class="btn-ghost btn-sm">Merge</button>
+          </div>
+        </label>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button type="button" id="deleteBookBtn" class="btn-danger btn-sm">Delete Book</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="quickAddFromBookBtn" class="btn-ghost btn-sm">+ Add Hours</button>
+          <button type="button" id="saveBookBtn" class="btn-primary btn-sm">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="exportModalTitle">Export statistics.sqlite3</h3>
+        <button class="icon-btn" data-close-modal="exportModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="notice notice-amber">
+        <div style="font-size:17px; line-height:1; flex-shrink:0;">&#9888;&#65039;</div>
+        <div>
+          <strong>Force-close KOReader first!</strong> Copy the new file to <span class="mono">koreader/settings/statistics.sqlite3</span> while KOReader isn't running. Keep a backup copy of your original file just in case.
+        </div>
+      </div>
+      <div class="diff-grid">
+        <div class="diff-card">
+          <div class="d-lbl">Books</div>
+          <div class="d-val mono" id="diffBooks">—</div>
+        </div>
+        <div class="diff-card">
+          <div class="d-lbl">Total Time</div>
+          <div class="d-val mono" id="diffHours">—</div>
+        </div>
+        <div class="diff-card">
+          <div class="d-lbl">Page Stat Rows</div>
+          <div class="d-val mono" id="diffRows">—</div>
+        </div>
+        <div class="diff-card">
+          <div class="d-lbl">Edits This Session</div>
+          <div class="d-val mono" id="diffChanges">—</div>
+        </div>
+      </div>
+      <div class="form-grid" style="margin-top:12px;">
+        <button type="button" id="downloadSqliteBtn" class="btn-primary" style="width:100%; min-height:46px;">
+          Download Edited statistics.sqlite3
+        </button>
+        <div class="form-row-2">
+          <button type="button" id="downloadBackupBtn" class="btn-ghost btn-sm" disabled>Original Backup</button>
+          <button type="button" id="downloadCsvBtn" class="btn-ghost btn-sm">Export Summary CSV</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Merge Summary Modal -->
+  <div id="mergeModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mergeModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="mergeModalTitle">Merge Complete</h3>
+        <button class="icon-btn" data-close-modal="mergeModal" aria-label="Close">&times;</button>
+      </div>
+      <p id="mergeSourceLabel" style="margin:0 0 10px; font-size:13.5px; color:var(--text-muted);"></p>
+      <div class="diff-grid">
+        <div class="diff-card">
+          <div class="d-lbl">Books Added / Matched</div>
+          <div class="d-val mono" id="mergeBooksSummary">0 / 0</div>
+        </div>
+        <div class="diff-card">
+          <div class="d-lbl">Net Time Added</div>
+          <div class="d-val mono" id="mergeTimeSummary">+0m</div>
+        </div>
+        <div class="diff-card">
+          <div class="d-lbl">New Session Rows</div>
+          <div class="d-val mono" id="mergeRowsAdded">0</div>
+        </div>
+        <div class="diff-card">
+          <div class="d-lbl">Duplicates Skipped</div>
+          <div class="d-val mono" id="mergeRowsDupes">0</div>
+        </div>
+      </div>
+      <p style="margin:8px 0 0; font-size:12.5px; color:var(--text-muted);">Matched books by <span class="mono">md5</span> (or normalized title + author) and deduplicated events on <span class="mono">(book, page, start_time)</span>. You can tap Undo in the top bar to revert.</p>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary btn-sm" data-close-modal="mergeModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kobo Import Preview Modal -->
+  <div id="koboModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="koboModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="koboModalTitle">Kobo Import Preview</h3>
+        <button class="icon-btn" data-close-modal="koboModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="notice notice-amber">
+        <div style="font-size:17px; line-height:1; flex-shrink:0;">&#9888;&#65039;</div>
+        <div id="koboLimitsNotice">
+          <strong>Kobo Limitations:</strong> This is a <strong>one-way import</strong> into KOReader format (never write back to <span class="mono">KoboReader.sqlite</span>). Kobo clears <span class="mono">AnalyticsEvents</span> when syncing over Wi-Fi, so older daily timelines may be missing; unlogged hours are estimated from <span class="mono">TimeSpentReading</span> anchored to <span class="mono">DateLastRead</span>.
+        </div>
+      </div>
+      <div class="diff-grid">
+        <div class="diff-card">
+          <div class="d-lbl" id="koboLblBooks">Books Found</div>
+          <div class="d-val mono" id="koboStatBooks">0</div>
+        </div>
+        <div class="diff-card">
+          <div class="d-lbl" id="koboLblHours">Total Time</div>
+          <div class="d-val mono" id="koboStatHours">0h</div>
+        </div>
+        <div class="diff-card">
+          <div class="d-lbl" id="koboLblReal">Real Sessions (Analytics)</div>
+          <div class="d-val mono" id="koboStatReal">0</div>
+        </div>
+        <div class="diff-card">
+          <div class="d-lbl" id="koboLblBackfill">Backfilled Books</div>
+          <div class="d-val mono" id="koboStatBackfill">0</div>
+        </div>
+      </div>
+      <p id="koboSourceNote" style="margin:6px 0 0; font-size:12.5px; color:var(--text-muted);"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost btn-sm" id="koboCancelBtn" data-close-modal="koboModal">Cancel</button>
+        <button type="button" class="btn-primary btn-sm" id="koboConfirmBtn">Import &amp; Merge</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Confirm Action</h3>
+        <button class="icon-btn" data-close-modal="confirmModal" aria-label="Close">&times;</button>
+      </div>
+      <p id="confirmBody" style="margin:0; font-size:14px; color:var(--text-muted);"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost btn-sm" data-close-modal="confirmModal">Cancel</button>
+        <button type="button" id="confirmOkBtn" class="btn-danger btn-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================
+       * 1. Pure-JavaScript SQLite3 Reader & Writer (zero network)
+       * ========================================================= */
+
+      const textDecoder = new TextDecoder("utf-8");
+      const textEncoder = new TextEncoder();
+
+      function readVarint(bytes, offset) {
+        let val = 0;
+        for (let i = 0; i < 8; i++) {
+          const b = bytes[offset + i];
+          val = val * 128 + (b & 0x7f);
+          if ((b & 0x80) === 0) return { val, len: i + 1 };
+        }
+        val = val * 256 + bytes[offset + 8];
+        return { val, len: 9 };
+      }
+
+      function writeVarint(value) {
+        let v = Math.floor(value);
+        if (v < 0) v = 0;
+        if (v <= 0x7f) return [v];
+        const out = [];
+        // Handle up to 53-bit JS safe integers
+        let n = BigInt(v);
+        if (n > 0x00ffffffffffffffn) {
+          out.push(Number(n & 0xffn));
+          n >>= 8n;
+          for (let i = 0; i < 8; i++) {
+            out.push(Number((n & 0x7fn) | 0x80n));
+            n >>= 7n;
+          }
+          return out.reverse();
+        }
+        out.push(Number(n & 0x7fn));
+        n >>= 7n;
+        while (n > 0n) {
+          out.push(Number((n & 0x7fn) | 0x80n));
+          n >>= 7n;
+        }
+        return out.reverse();
+      }
+
+      function readIntBE(bytes, off, len) {
+        if (len === 0) return 0;
+        let negative = (bytes[off] & 0x80) !== 0;
+        let val = 0;
+        if (len <= 6) {
+          for (let i = 0; i < len; i++) val = val * 256 + bytes[off + i];
+          if (negative) val -= Math.pow(2, len * 8);
+          return val;
+        }
+        let n = 0n;
+        for (let i = 0; i < len; i++) n = (n << 8n) | BigInt(bytes[off + i]);
+        if (negative) n -= (1n << BigInt(len * 8));
+        return Number(n);
+      }
+
+      function readFloat64BE(bytes, off) {
+        const dv = new DataView(bytes.buffer, bytes.byteOffset + off, 8);
+        return dv.getFloat64(0, false);
+      }
+
+      function parseRecord(bytes) {
+        const hLenInfo = readVarint(bytes, 0);
+        const headerEnd = hLenInfo.val;
+        let hOff = hLenInfo.len;
+        const serialTypes = [];
+        while (hOff < headerEnd) {
+          const st = readVarint(bytes, hOff);
+          serialTypes.push(st.val);
+          hOff += st.len;
+        }
+        let dOff = headerEnd;
+        const values = [];
+        for (const st of serialTypes) {
+          if (st === 0) { values.push(null); }
+          else if (st === 1) { values.push(readIntBE(bytes, dOff, 1)); dOff += 1; }
+          else if (st === 2) { values.push(readIntBE(bytes, dOff, 2)); dOff += 2; }
+          else if (st === 3) { values.push(readIntBE(bytes, dOff, 3)); dOff += 3; }
+          else if (st === 4) { values.push(readIntBE(bytes, dOff, 4)); dOff += 4; }
+          else if (st === 5) { values.push(readIntBE(bytes, dOff, 6)); dOff += 6; }
+          else if (st === 6) { values.push(readIntBE(bytes, dOff, 8)); dOff += 8; }
+          else if (st === 7) { values.push(readFloat64BE(bytes, dOff)); dOff += 8; }
+          else if (st === 8) { values.push(0); }
+          else if (st === 9) { values.push(1); }
+          else if (st >= 12 && st % 2 === 0) {
+            const len = (st - 12) / 2;
+            values.push(bytes.slice(dOff, dOff + len));
+            dOff += len;
+          } else if (st >= 13 && st % 2 === 1) {
+            const len = (st - 13) / 2;
+            values.push(textDecoder.decode(bytes.subarray(dOff, dOff + len)));
+            dOff += len;
+          } else {
+            values.push(null);
+          }
+        }
+        return values;
+      }
+
+      function encodeRecord(values) {
+        const serialBytes = [];
+        const bodyChunks = [];
+        for (const v of values) {
+          if (v === null || v === undefined) {
+            serialBytes.push(...writeVarint(0));
+          } else if (typeof v === "number") {
+            if (Number.isInteger(v)) {
+              if (v === 0) { serialBytes.push(...writeVarint(8)); }
+              else if (v === 1) { serialBytes.push(...writeVarint(9)); }
+              else if (v >= -128 && v <= 127) {
+                serialBytes.push(...writeVarint(1));
+                bodyChunks.push(new Uint8Array([v & 0xff]));
+              } else if (v >= -32768 && v <= 32767) {
+                serialBytes.push(...writeVarint(2));
+                bodyChunks.push(new Uint8Array([(v >> 8) & 0xff, v & 0xff]));
+              } else if (v >= -8388608 && v <= 8388607) {
+                serialBytes.push(...writeVarint(3));
+                bodyChunks.push(new Uint8Array([(v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff]));
+              } else if (v >= -2147483648 && v <= 2147483647) {
+                serialBytes.push(...writeVarint(4));
+                const b = new Uint8Array(4);
+                new DataView(b.buffer).setInt32(0, v, false);
+                bodyChunks.push(b);
+              } else {
+                serialBytes.push(...writeVarint(6));
+                const b = new Uint8Array(8);
+                new DataView(b.buffer).setBigInt64(0, BigInt(v), false);
+                bodyChunks.push(b);
+              }
+            } else {
+              serialBytes.push(...writeVarint(7));
+              const b = new Uint8Array(8);
+              new DataView(b.buffer).setFloat64(0, v, false);
+              bodyChunks.push(b);
+            }
+          } else if (v instanceof Uint8Array) {
+            serialBytes.push(...writeVarint(v.length * 2 + 12));
+            bodyChunks.push(v);
+          } else {
+            const enc = textEncoder.encode(String(v));
+            serialBytes.push(...writeVarint(enc.length * 2 + 13));
+            bodyChunks.push(enc);
+          }
+        }
+        // Compute header size varint stably
+        let headerLen = 1 + serialBytes.length;
+        let hLenBytes = writeVarint(headerLen);
+        if (hLenBytes.length + serialBytes.length !== headerLen) {
+          headerLen = hLenBytes.length + serialBytes.length;
+          hLenBytes = writeVarint(headerLen);
+        }
+        const bodyLen = bodyChunks.reduce((a, c) => a + c.length, 0);
+        const out = new Uint8Array(headerLen + bodyLen);
+        out.set(hLenBytes, 0);
+        out.set(serialBytes, hLenBytes.length);
+        let pos = headerLen;
+        for (const chunk of bodyChunks) {
+          out.set(chunk, pos);
+          pos += chunk.length;
+        }
+        return out;
+      }
+
+      function parseColumnNamesFromCreateSQL(sql) {
+        if (!sql) return [];
+        const start = sql.indexOf("(");
+        const end = sql.lastIndexOf(")");
+        if (start === -1 || end === -1 || end <= start) return [];
+        const inner = sql.slice(start + 1, end);
+        // Split on top-level commas
+        const parts = [];
+        let depth = 0, cur = "";
+        for (let i = 0; i < inner.length; i++) {
+          const ch = inner[i];
+          if (ch === "(") depth++;
+          else if (ch === ")") depth--;
+          else if (ch === "," && depth === 0) {
+            parts.push(cur.trim());
+            cur = "";
+            continue;
+          }
+          cur += ch;
+        }
+        if (cur.trim()) parts.push(cur.trim());
+        const cols = [];
+        for (const p of parts) {
+          const upper = p.toUpperCase();
+          if (/^(PRIMARY|UNIQUE|FOREIGN|CHECK|CONSTRAINT)\b/.test(upper)) continue;
+          const m = p.match(/^["`\[\s]*([A-Za-z0-9_]+)["`\]\s]*/);
+          if (m) cols.push(m[1]);
+        }
+        return cols;
+      }
+
+      function readSQLiteDatabase(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        if (bytes.length < 100) throw new Error("File is too small to be a valid SQLite database.");
+        const magic = textDecoder.decode(bytes.subarray(0, 16));
+        if (magic !== "SQLite format 3\0") {
+          throw new Error("Not a valid SQLite3 file (invalid header).");
+        }
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        let pageSize = dv.getUint16(16, false);
+        if (pageSize === 1) pageSize = 65536;
+        const reserved = bytes[20];
+        const usableSize = pageSize - reserved;
+
+        function pageSlice(pageNum) {
+          const start = (pageNum - 1) * pageSize;
+          return bytes.subarray(start, start + pageSize);
+        }
+
+        function readPayload(page, cellPayloadOff, payloadSize, maxLocal, minLocal) {
+          let localSize;
+          if (payloadSize <= maxLocal) {
+            localSize = payloadSize;
+          } else {
+            const k = minLocal + ((payloadSize - minLocal) % (usableSize - 4));
+            localSize = k <= maxLocal ? k : minLocal;
+          }
+          if (localSize === payloadSize) {
+            return page.subarray(cellPayloadOff, cellPayloadOff + payloadSize);
+          }
+          const out = new Uint8Array(payloadSize);
+          out.set(page.subarray(cellPayloadOff, cellPayloadOff + localSize), 0);
+          let written = localSize;
+          let overflowPage = new DataView(page.buffer, page.byteOffset + cellPayloadOff + localSize, 4).getUint32(0, false);
+          while (overflowPage > 0 && written < payloadSize) {
+            const ov = pageSlice(overflowPage);
+            const nextOv = new DataView(ov.buffer, ov.byteOffset, 4).getUint32(0, false);
+            const toCopy = Math.min(payloadSize - written, usableSize - 4);
+            out.set(ov.subarray(4, 4 + toCopy), written);
+            written += toCopy;
+            overflowPage = nextOv;
+          }
+          return out;
+        }
+
+        function readTableBTree(rootPage) {
+          const rows = [];
+          const maxLocal = usableSize - 35;
+          const minLocal = Math.floor(((usableSize - 12) * 32) / 255) - 23;
+          const visited = new Set();
+
+          function walk(pageNum) {
+            if (!pageNum || visited.has(pageNum)) return;
+            visited.add(pageNum);
+            const page = pageSlice(pageNum);
+            const headerOff = pageNum === 1 ? 100 : 0;
+            const pageType = page[headerOff];
+            const pdv = new DataView(page.buffer, page.byteOffset, page.byteLength);
+            const numCells = pdv.getUint16(headerOff + 3, false);
+
+            if (pageType === 0x05) {
+              // Interior table b-tree page
+              const ptrArrOff = headerOff + 12;
+              for (let i = 0; i < numCells; i++) {
+                const cellPtr = pdv.getUint16(ptrArrOff + i * 2, false);
+                const leftChild = pdv.getUint32(cellPtr, false);
+                walk(leftChild);
+              }
+              const rightMost = pdv.getUint32(headerOff + 8, false);
+              walk(rightMost);
+            } else if (pageType === 0x0d) {
+              // Leaf table b-tree page
+              const ptrArrOff = headerOff + 8;
+              for (let i = 0; i < numCells; i++) {
+                const cellPtr = pdv.getUint16(ptrArrOff + i * 2, false);
+                let off = cellPtr;
+                const pLen = readVarint(page, off); off += pLen.len;
+                const rowid = readVarint(page, off); off += rowid.len;
+                const payload = readPayload(page, off, pLen.val, maxLocal, minLocal);
+                rows.push({ rowid: rowid.val, values: parseRecord(payload) });
+              }
+            }
+          }
+
+          walk(rootPage);
+          return rows;
+        }
+
+        const masterRows = readTableBTree(1);
+        const tables = {};
+        for (const r of masterRows) {
+          const [type, name, tblName, rootPage, sql] = r.values;
+          if (type === "table" && name && rootPage > 0) {
+            tables[name] = { rootPage, sql, cols: parseColumnNamesFromCreateSQL(sql) };
+          }
+        }
+
+        if (!tables.book) {
+          if (tables.content) {
+            return parseKoboTables(mapRows, tables);
+          }
+          throw new Error("This SQLite file doesn't look like a KOReader (book) or Kobo (content) database.");
+        }
+
+        function mapRows(tableDef) {
+          if (!tableDef) return [];
+          const raw = readTableBTree(tableDef.rootPage);
+          return raw.map(r => {
+            const obj = {};
+            tableDef.cols.forEach((col, i) => { obj[col] = r.values[i]; });
+            // If primary key integer id is NULL in payload, SQLite stores it in rowid
+            if (tableDef.cols.includes("id") && (obj.id === null || obj.id === undefined)) {
+              obj.id = r.rowid;
+            }
+            return obj;
+          });
+        }
+
+        const rawBooks = mapRows(tables.book);
+        const rawStats = tables.page_stat_data ? mapRows(tables.page_stat_data) : [];
+
+        const books = rawBooks.map(b => ({
+          id: Number(b.id),
+          title: b.title != null ? String(b.title) : "Untitled",
+          authors: b.authors != null ? String(b.authors) : "",
+          notes: Number(b.notes) || 0,
+          last_open: Number(b.last_open) || 0,
+          highlights: Number(b.highlights) || 0,
+          pages: Number(b.pages) || 0,
+          series: b.series != null ? String(b.series) : "",
+          language: b.language != null ? String(b.language) : "",
+          md5: b.md5 != null ? String(b.md5) : "",
+          total_read_time: Number(b.total_read_time) || 0,
+          total_read_pages: Number(b.total_read_pages) || 0,
+        }));
+
+        const stats = rawStats.map((s, idx) => ({
+          _uid: idx + 1,
+          id_book: Number(s.id_book),
+          page: Number(s.page) || 0,
+          start_time: Number(s.start_time) || 0,
+          duration: Number(s.duration) || 0,
+          total_pages: Number(s.total_pages) || 0,
+        }));
+
+        return { books, stats };
+      }
+
+      /* Multi-level B-tree Table Writer (outputs valid SQLite3 file, 4096-byte pages) */
+      function writeSQLiteDatabase(books, stats) {
+        const PAGE_SIZE = 4096;
+        const pages = []; // 1-indexed via pages[p - 1]
+        function allocPage() {
+          const buf = new Uint8Array(PAGE_SIZE);
+          pages.push(buf);
+          return pages.length;
+        }
+        // Page 1 reserved for header + sqlite_schema
+        allocPage();
+
+        function makeLeafCell(rowid, payload) {
+          const pLen = writeVarint(payload.length);
+          const rId = writeVarint(rowid);
+          const cell = new Uint8Array(pLen.length + rId.length + payload.length);
+          cell.set(pLen, 0);
+          cell.set(rId, pLen.length);
+          cell.set(payload, pLen.length + rId.length);
+          return cell;
+        }
+
+        function writeTableBTree(records, forcedRootPage) {
+          // records: array of { rowid, values } sorted strictly ascending by rowid
+          // Returns root page number
+          const maxPayload = PAGE_SIZE - 35;
+
+          // Build leaf pages first
+          const leaves = []; // { pageNum, maxKey }
+          let curCells = [];
+          let curMaxKey = 0;
+          let curUsed = 8; // leaf header size
+
+          function flushLeaf(targetPageNum) {
+            const pNum = targetPageNum || allocPage();
+            const buf = pages[pNum - 1];
+            const hOff = pNum === 1 ? 100 : 0;
+            const dv = new DataView(buf.buffer);
+            buf[hOff] = 0x0d; // Leaf table b-tree page
+            dv.setUint16(hOff + 1, 0, false); // freeblock
+            dv.setUint16(hOff + 3, curCells.length, false); // cell count
+            let contentStart = PAGE_SIZE;
+            for (let i = 0; i < curCells.length; i++) {
+              const cell = curCells[i];
+              contentStart -= cell.length;
+              buf.set(cell, contentStart);
+              dv.setUint16(hOff + 8 + i * 2, contentStart, false);
+            }
+            dv.setUint16(hOff + 5, contentStart === 65536 ? 0 : contentStart, false);
+            buf[hOff + 7] = 0;
+            leaves.push({ pageNum: pNum, maxKey: curMaxKey });
+            curCells = [];
+            curUsed = hOff + 8;
+          }
+
+          if (forcedRootPage === 1) {
+            curUsed = 100 + 8;
+          }
+
+          for (const rec of records) {
+            const payload = encodeRecord(rec.values);
+            if (payload.length > maxPayload) {
+              throw new Error("Record exceeds max single-page payload size.");
+            }
+            const cell = makeLeafCell(rec.rowid, payload);
+            const needed = 2 + cell.length;
+            if (curCells.length > 0 && curUsed + needed > PAGE_SIZE) {
+              flushLeaf(null);
+            }
+            curCells.push(cell);
+            curUsed += needed;
+            curMaxKey = rec.rowid;
+          }
+          flushLeaf(forcedRootPage || null);
+
+          if (leaves.length === 1) {
+            return leaves[0].pageNum;
+          }
+
+          // Build interior levels bottom-up
+          let currentLevel = leaves;
+          while (currentLevel.length > 1) {
+            const nextLevel = [];
+            let group = [];
+            let used = 12; // interior header size
+            function flushInterior() {
+              const rightMost = group[group.length - 1];
+              const pNum = allocPage();
+              const buf = pages[pNum - 1];
+              const dv = new DataView(buf.buffer);
+              buf[0] = 0x05; // Interior table b-tree page
+              dv.setUint16(1, 0, false);
+              dv.setUint16(3, group.length - 1, false);
+              dv.setUint32(8, rightMost.pageNum, false);
+              let contentStart = PAGE_SIZE;
+              for (let i = 0; i < group.length - 1; i++) {
+                const entry = group[i];
+                const keyVar = writeVarint(entry.maxKey);
+                const cellLen = 4 + keyVar.length;
+                contentStart -= cellLen;
+                dv.setUint32(contentStart, entry.pageNum, false);
+                buf.set(keyVar, contentStart + 4);
+                dv.setUint16(12 + i * 2, contentStart, false);
+              }
+              dv.setUint16(5, contentStart === 65536 ? 0 : contentStart, false);
+              buf[7] = 0;
+              nextLevel.push({ pageNum: pNum, maxKey: rightMost.maxKey });
+              group = [];
+              used = 12;
+            }
+            for (const entry of currentLevel) {
+              const keyVar = writeVarint(entry.maxKey);
+              const needed = 2 + 4 + keyVar.length;
+              if (group.length >= 1 && used + needed > PAGE_SIZE) {
+                flushInterior();
+              }
+              group.push(entry);
+              used += needed;
+            }
+            if (group.length > 0) flushInterior();
+            currentLevel = nextLevel;
+          }
+
+          return currentLevel[0].pageNum;
+        }
+
+        // Write `book` table (sorted by id)
+        const sortedBooks = [...books].sort((a, b) => a.id - b.id);
+        const bookRecords = sortedBooks.map(b => ({
+          rowid: b.id,
+          values: [
+            null, // INTEGER PRIMARY KEY stored in rowid
+            b.title || "",
+            b.authors || "",
+            b.notes || 0,
+            b.last_open || 0,
+            b.highlights || 0,
+            b.pages || 0,
+            b.series || null,
+            b.language || null,
+            b.md5 || "",
+            b.total_read_time || 0,
+            b.total_read_pages || 0,
+          ],
+        }));
+        const bookRoot = writeTableBTree(bookRecords, null);
+
+        // Write `page_stat_data` table
+        const statRecords = stats.map((s, idx) => ({
+          rowid: idx + 1,
+          values: [
+            s.id_book,
+            s.page,
+            s.start_time,
+            s.duration,
+            s.total_pages,
+          ],
+        }));
+        const statRoot = writeTableBTree(statRecords, null);
+
+        // Write `sqlite_sequence` table
+        const maxBookId = sortedBooks.reduce((m, b) => Math.max(m, b.id), 0);
+        const seqRoot = writeTableBTree([
+          { rowid: 1, values: ["book", maxBookId] },
+        ], null);
+
+        // Write `sqlite_schema` on Page 1
+        // Note: We omit secondary indexes from raw B-tree writer to keep page pointers 100% consistent
+        // and valid under PRAGMA integrity_check; KOReader creates missing indexes harmlessly on open
+        // via CREATE INDEX IF NOT EXISTS!
+        const schemaRecords = [
+          {
+            rowid: 1,
+            values: [
+              "table",
+              "book",
+              "book",
+              bookRoot,
+              "CREATE TABLE book (id integer PRIMARY KEY autoincrement, title text, authors text, notes integer, last_open integer, highlights integer, pages integer, series text, language text, md5 text, total_read_time integer, total_read_pages integer)",
+            ],
+          },
+          {
+            rowid: 2,
+            values: [
+              "table",
+              "sqlite_sequence",
+              "sqlite_sequence",
+              seqRoot,
+              "CREATE TABLE sqlite_sequence(name,seq)",
+            ],
+          },
+          {
+            rowid: 3,
+            values: [
+              "table",
+              "page_stat_data",
+              "page_stat_data",
+              statRoot,
+              "CREATE TABLE page_stat_data (id_book integer, page integer NOT NULL default 0, start_time integer NOT NULL default 0, duration integer NOT NULL default 0, total_pages integer NOT NULL default 0, FOREIGN KEY(id_book) REFERENCES book(id))",
+            ],
+          },
+        ];
+        writeTableBTree(schemaRecords, 1);
+
+        // Write SQLite file header on Page 1 (bytes 0..99)
+        const p1 = pages[0];
+        const hdv = new DataView(p1.buffer);
+        p1.set(textEncoder.encode("SQLite format 3\0"), 0);
+        hdv.setUint16(16, PAGE_SIZE, false);       // page size
+        p1[18] = 1; p1[19] = 1;                    // read/write format (legacy rollback journal)
+        p1[20] = 0;                                // reserved space
+        p1[21] = 64; p1[22] = 32; p1[23] = 32;     // payload fractions
+        hdv.setUint32(24, 1, false);               // file change counter
+        hdv.setUint32(28, pages.length, false);    // db size in pages
+        hdv.setUint32(32, 0, false);               // first freelist trunk
+        hdv.setUint32(36, 0, false);               // total freelist pages
+        hdv.setUint32(40, 1, false);               // schema cookie
+        hdv.setUint32(44, 4, false);               // schema format number
+        hdv.setUint32(48, 0, false);               // default page cache size
+        hdv.setUint32(52, 0, false);               // largest root b-tree page
+        hdv.setUint32(56, 1, false);               // UTF-8 encoding
+        hdv.setUint32(60, 20221111, false);        // user_version (KOReader schema)
+        hdv.setUint32(64, 0, false);               // incremental vacuum
+        hdv.setUint32(68, 0, false);               // application ID
+        hdv.setUint32(92, 1, false);               // version-valid-for
+        hdv.setUint32(96, 3042000, false);         // sqlite version number
+
+        const totalBytes = new Uint8Array(pages.length * PAGE_SIZE);
+        for (let i = 0; i < pages.length; i++) {
+          totalBytes.set(pages[i], i * PAGE_SIZE);
+        }
+        return totalBytes;
+      }
+
+      function parseKoboDate(val) {
+        if (!val) return 0;
+        if (typeof val === "number") return val > 1e12 ? Math.floor(val / 1000) : Math.floor(val);
+        const ms = Date.parse(String(val));
+        return isNaN(ms) ? 0 : Math.floor(ms / 1000);
+      }
+
+      function parseJsonSafe(raw) {
+        if (!raw) return null;
+        if (typeof raw === "string") {
+          try { return JSON.parse(raw); } catch (e) { return null; }
+        }
+        if (raw instanceof Uint8Array) {
+          try { return JSON.parse(textDecoder.decode(raw)); } catch (e) { return null; }
+        }
+        return null;
+      }
+
+      function parseKoboTables(mapRows, tables) {
+        const contentRows = mapRows(tables.content) || [];
+        // Keep full books (ContentType == 6) or rows with reading time & title
+        const bookRows = contentRows.filter(r => {
+          const ct = Number(r.ContentType);
+          const hasTitle = r.Title && String(r.Title).trim();
+          return hasTitle && (ct === 6 || (!r.ContentType && Number(r.TimeSpentReading) > 0));
+        });
+
+        // Count highlights/notes from Bookmark table if available
+        const hlCounts = new Map();
+        const noteCounts = new Map();
+        if (tables.Bookmark) {
+          const bmRows = mapRows(tables.Bookmark) || [];
+          for (const bm of bmRows) {
+            const vid = bm.VolumeID ? String(bm.VolumeID) : "";
+            if (!vid) continue;
+            if (bm.Annotation && String(bm.Annotation).trim()) {
+              noteCounts.set(vid, (noteCounts.get(vid) || 0) + 1);
+            }
+            hlCounts.set(vid, (hlCounts.get(vid) || 0) + 1);
+          }
+        }
+
+        const books = [];
+        const idByContentId = new Map();
+        let nextId = 1;
+        for (const r of bookRows) {
+          const cid = String(r.ContentID || r.BookID || nextId);
+          if (idByContentId.has(cid)) continue;
+          const id = nextId++;
+          idByContentId.set(cid, id);
+          const title = String(r.Title || "Untitled").trim();
+          const authors = r.Attribution ? String(r.Attribution).trim() : "";
+          const totalSec = Math.max(0, Math.round(Number(r.TimeSpentReading) || 0));
+          const pages = Math.max(0, Math.round(Number(r.PageCount || r.RestOfBookEstimate || 0))) || 300;
+          const lastOpen = parseKoboDate(r.DateLastRead || r.DateCreated);
+          books.push({
+            id,
+            title,
+            authors,
+            notes: noteCounts.get(cid) || 0,
+            last_open: lastOpen,
+            highlights: hlCounts.get(cid) || 0,
+            pages,
+            series: r.Series ? String(r.Series).trim() : "",
+            language: r.Language ? String(r.Language).trim() : "",
+            md5: "",
+            total_read_time: totalSec,
+            total_read_pages: 0,
+            _koboContentId: cid,
+            _koboTimeSec: totalSec,
+            _koboPercent: Math.max(0, Math.min(100, Number(r.___PercentRead) || 0)),
+          });
+        }
+
+        // Tier 1: Extract real daily sessions from AnalyticsEvents (when not purged by Wi-Fi sync)
+        const stats = [];
+        const sessionSecByBook = new Map();
+        let realSessions = 0;
+        let uid = 1;
+
+        if (tables.AnalyticsEvents) {
+          const evRows = mapRows(tables.AnalyticsEvents) || [];
+          for (const ev of evRows) {
+            const typeStr = String(ev.Type || "").toLowerCase();
+            if (typeStr && !typeStr.includes("leave") && !typeStr.includes("reading") && !typeStr.includes("book")) {
+              continue;
+            }
+            const attrs = parseJsonSafe(ev.Attributes) || {};
+            const metrics = parseJsonSafe(ev.Metrics) || {};
+            const extra = parseJsonSafe(ev.ExtraData) || {};
+            const dur = Math.round(
+              Number(metrics.SecondsRead || metrics.Duration || extra.SecondsRead || extra.duration || 0)
+            );
+            if (!(dur > 0 && dur <= 86400)) continue;
+
+            const cid = String(attrs.volumeid || attrs.VolumeID || attrs.contentId || extra.volumeid || "");
+            const targetBook = books.find(b => b._koboContentId === cid) ||
+                               (attrs.title ? books.find(b => b.title.toLowerCase() === String(attrs.title).toLowerCase()) : null);
+            if (!targetBook) continue;
+
+            const ts = parseKoboDate(ev.Timestamp || extra.timestamp);
+            if (!ts) continue;
+
+            const pagesTurned = Math.max(1, Math.min(80, Math.round(Number(metrics.PagesTurned || extra.PagesTurned || Math.max(1, dur / 120)))));
+            const secPer = Math.floor(dur / pagesTurned);
+            let rem = dur - secPer * pagesTurned;
+            const startTs = Math.max(1, ts - dur);
+            for (let p = 0; p < pagesTurned; p++) {
+              const d = secPer + (rem > 0 ? 1 : 0);
+              if (rem > 0) rem--;
+              stats.push({
+                _uid: uid++,
+                id_book: targetBook.id,
+                page: Math.max(1, Math.min(targetBook.pages || 300, p + 1)),
+                start_time: startTs + p * Math.max(secPer, 1),
+                duration: d,
+                total_pages: targetBook.pages || 300,
+              });
+            }
+            sessionSecByBook.set(targetBook.id, (sessionSecByBook.get(targetBook.id) || 0) + dur);
+            realSessions++;
+          }
+        }
+
+        // Tier 2: Backfill remaining TimeSpentReading for books whose AnalyticsEvents were purged
+        let backfilledBooks = 0;
+        const usedKeys = new Set(stats.map(r => `${r.id_book}:${r.page}:${r.start_time}`));
+        for (const b of books) {
+          const recorded = sessionSecByBook.get(b.id) || 0;
+          const remaining = Math.max(0, (b._koboTimeSec || 0) - recorded);
+          if (remaining <= 0) continue;
+          backfilledBooks++;
+
+          const anchorTs = b.last_open > 0 ? b.last_open : Math.floor(Date.now() / 1000);
+          const anchorDate = new Date(anchorTs * 1000);
+          const totalRows = Math.max(1, Math.min(300, Math.round(remaining / 105)));
+          const daysSpan = Math.max(1, Math.min(14, Math.ceil(remaining / 3600 / 1.5)));
+          const secPerRow = Math.floor(remaining / totalRows);
+          let remSec = remaining - secPerRow * totalRows;
+          const estPages = Math.max(1, Math.round((b.pages || 300) * (b._koboPercent > 0 ? b._koboPercent / 100 : 1)));
+
+          for (let i = 0; i < totalRows; i++) {
+            const d = secPerRow + (remSec > 0 ? 1 : 0);
+            if (remSec > 0) remSec--;
+            const dayOffset = Math.floor(((totalRows - 1 - i) * daysSpan) / totalRows);
+            const rowDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() - dayOffset, 20, 0, 0);
+            let ts = Math.floor(rowDate.getTime() / 1000) + (i % 60) * Math.max(d, 60);
+            const page = Math.max(1, Math.min(b.pages || 300, 1 + Math.floor((i * estPages) / totalRows)));
+            while (usedKeys.has(`${b.id}:${page}:${ts}`)) ts += 1;
+            usedKeys.add(`${b.id}:${page}:${ts}`);
+            stats.push({
+              _uid: uid++,
+              id_book: b.id,
+              page,
+              start_time: ts,
+              duration: d,
+              total_pages: b.pages || 300,
+            });
+          }
+        }
+
+        // Clean internal fields
+        const cleanBooks = books.map(b => {
+          const { _koboContentId, _koboTimeSec, _koboPercent, ...rest } = b;
+          return rest;
+        });
+
+        return {
+          format: "kobo",
+          books: cleanBooks,
+          stats,
+          koboMeta: {
+            booksFound: cleanBooks.length,
+            totalSec: stats.reduce((a, r) => a + Math.max(0, r.duration), 0),
+            realSessions,
+            backfilledBooks,
+          },
+        };
+      }
+
+      /* =========================================================
+       * 2. App State & Utilities
+       * ========================================================= */
+
+      const state = {
+        loaded: false,
+        fileName: "",
+        originalBytes: null,
+        originalSnapshot: null, // { books, stats }
+        books: [],
+        stats: [],
+        undoStack: [],
+        changeCount: 0,
+        nextUid: 1,
+        nextBookId: 1,
+        activeTab: "overview",
+        addBookMode: "existing",
+        dateMode: "single",
+        sessionFilterMode: "all", // all | spikes
+        sessionPageLimit: 60,
+        editingBookId: null,
+        confirmCallback: null,
+        lang: "en",
+        pendingKobo: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function toast(msg) {
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = msg;
+        $("toastContainer").appendChild(el);
+        setTimeout(() => { el.remove(); }, 2800);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function fmtHours(sec) {
+        const h = (sec || 0) / 3600;
+        if (h >= 10) return h.toFixed(1) + "h";
+        if (h >= 1) return h.toFixed(1) + "h";
+        return Math.round((sec || 0) / 60) + "m";
+      }
+
+      function fmtDuration(sec) {
+        const s = Math.max(0, Math.round(sec || 0));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const rem = s % 60;
+        if (h > 0) return `${h}h ${m}m`;
+        if (m > 0) return rem > 0 ? `${m}m ${rem}s` : `${m}m`;
+        return `${rem}s`;
+      }
+
+      function toLocalDateKey(unixSec) {
+        const d = new Date(unixSec * 1000);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function todayKey() {
+        return toLocalDateKey(Math.floor(Date.now() / 1000));
+      }
+
+      function formatShortDate(unixSec) {
+        if (!unixSec) return t("never");
+        const d = new Date(unixSec * 1000);
+        return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+      }
+
+      function formatDateTime(unixSec) {
+        const d = new Date(unixSec * 1000);
+        return d.toLocaleString(undefined, {
+          month: "short", day: "numeric",
+          hour: "2-digit", minute: "2-digit"
+        });
+      }
+
+      function simpleHashHex(str) {
+        // Lightweight deterministic pseudo-md5 hex for manually added books
+        let h1 = 0xdeadbeef ^ str.length;
+        let h2 = 0x41c6ce57 ^ str.length;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (h1 >>> 0).toString(16).padStart(8, "0") +
+               (h2 >>> 0).toString(16).padStart(8, "0") +
+               ((h1 ^ h2) >>> 0).toString(16).padStart(8, "0") +
+               ((h1 + h2) >>> 0).toString(16).padStart(8, "0");
+      }
+
+      function cloneData() {
+        return {
+          books: state.books.map(b => ({ ...b })),
+          stats: state.stats.map(s => ({ ...s })),
+          changeCount: state.changeCount,
+        };
+      }
+
+      function pushUndo() {
+        state.undoStack.push(cloneData());
+        if (state.undoStack.length > 20) state.undoStack.shift();
+        state.changeCount++;
+        updateTopButtons();
+      }
+
+      function undo() {
+        if (state.undoStack.length === 0) return;
+        const prev = state.undoStack.pop();
+        state.books = prev.books;
+        state.stats = prev.stats;
+        state.changeCount = prev.changeCount;
+        renderAll();
+        toast(t("toastUndo"));
+      }
+
+      function recalculateTotals(targetBookId = null) {
+        const byBook = new Map();
+        for (const s of state.stats) {
+          if (targetBookId !== null && s.id_book !== targetBookId) continue;
+          let rec = byBook.get(s.id_book);
+          if (!rec) {
+            rec = { time: 0, pages: new Set(), last: 0 };
+            byBook.set(s.id_book, rec);
+          }
+          rec.time += Math.max(0, s.duration);
+          rec.pages.add(s.page);
+          const endTs = s.start_time + Math.max(0, s.duration);
+          if (endTs > rec.last) rec.last = endTs;
+        }
+        for (const b of state.books) {
+          if (targetBookId !== null && b.id !== targetBookId) continue;
+          const rec = byBook.get(b.id);
+          if (rec) {
+            b.total_read_time = rec.time;
+            b.total_read_pages = rec.pages.size;
+            b.last_open = Math.max(b.last_open || 0, rec.last);
+          } else {
+            b.total_read_time = 0;
+            b.total_read_pages = 0;
+          }
+        }
+      }
+
+      function computeStreaks() {
+        const daySet = new Set();
+        for (const s of state.stats) {
+          if (s.start_time > 0 && s.duration > 0) daySet.add(toLocalDateKey(s.start_time));
+        }
+        const sortedDays = Array.from(daySet).sort();
+        let best = 0, run = 0, prevMs = null;
+        for (const dk of sortedDays) {
+          const [y, m, d] = dk.split("-").map(Number);
+          const curMs = Date.UTC(y, m - 1, d);
+          if (prevMs !== null && Math.round((curMs - prevMs) / 86400000) === 1) {
+            run++;
+          } else {
+            run = 1;
+          }
+          if (run > best) best = run;
+          prevMs = curMs;
+        }
+        let current = 0;
+        if (sortedDays.length > 0) {
+          const today = todayKey();
+          const [ty, tm, td] = today.split("-").map(Number);
+          let cursorMs = Date.UTC(ty, tm - 1, td);
+          if (!daySet.has(today)) {
+            cursorMs -= 86400000;
+          }
+          while (true) {
+            const cd = new Date(cursorMs);
+            const key = `${cd.getUTCFullYear()}-${String(cd.getUTCMonth() + 1).padStart(2, "0")}-${String(cd.getUTCDate()).padStart(2, "0")}`;
+            if (daySet.has(key)) {
+              current++;
+              cursorMs -= 86400000;
+            } else {
+              break;
+            }
+          }
+        }
+        return { days: sortedDays.length, best, current };
+      }
+
+      /* =========================================================
+       * 3. Demo Library Builder
+       * ========================================================= */
+
+      function loadDemoData() {
+        const now = Math.floor(Date.now() / 1000);
+        const daySec = 86400;
+        const books = [
+          { id: 1, title: "Dune", authors: "Frank Herbert", notes: 6, last_open: now - 3600, highlights: 19, pages: 658, series: "Dune Chronicles", language: "en", md5: simpleHashHex("dune"), total_read_time: 0, total_read_pages: 0 },
+          { id: 2, title: "Piranesi", authors: "Susanna Clarke", notes: 2, last_open: now - daySec * 3, highlights: 11, pages: 274, series: "", language: "en", md5: simpleHashHex("piranesi"), total_read_time: 0, total_read_pages: 0 },
+          { id: 3, title: "The Three-Body Problem", authors: "Cixin Liu", notes: 4, last_open: now - daySec * 6, highlights: 14, pages: 416, series: "Remembrance of Earth's Past", language: "en", md5: simpleHashHex("threebody"), total_read_time: 0, total_read_pages: 0 },
+          { id: 4, title: "Deep Work", authors: "Cal Newport", notes: 8, last_open: now - daySec * 9, highlights: 27, pages: 296, series: "", language: "en", md5: simpleHashHex("deepwork"), total_read_time: 0, total_read_pages: 0 },
+        ];
+        const stats = [];
+        let uid = 1;
+        // Generate 14 days of realistic reading sessions + 1 spike row to demonstrate Spike Detector
+        for (let d = 13; d >= 0; d--) {
+          if (d === 5 || d === 10) continue; // two missed days
+          const baseDate = new Date((now - d * daySec) * 1000);
+          baseDate.setHours(21, 0, 0, 0);
+          const baseTs = Math.floor(baseDate.getTime() / 1000);
+          const b = books[d % books.length];
+          const turns = 12 + (d % 8);
+          for (let t = 0; t < turns; t++) {
+            stats.push({
+              _uid: uid++,
+              id_book: b.id,
+              page: 10 + (13 - d) * 8 + t,
+              start_time: baseTs + t * 110,
+              duration: 75 + ((d * 17 + t * 13) % 85),
+              total_pages: b.pages,
+            });
+          }
+        }
+        // Add an accidental screen-left-open spike (28 minutes on a single page)
+        const spikeDate = new Date((now - 2 * daySec) * 1000);
+        spikeDate.setHours(23, 15, 0, 0);
+        stats.push({
+          _uid: uid++,
+          id_book: 1,
+          page: 212,
+          start_time: Math.floor(spikeDate.getTime() / 1000),
+          duration: 1680,
+          total_pages: 658,
+        });
+
+        loadIntoState("demo-statistics.sqlite3", null, books, stats);
+        toast(t("toastDemo"));
+      }
+
+      function loadIntoState(fileName, originalBytes, books, stats) {
+        state.loaded = true;
+        state.fileName = fileName;
+        state.originalBytes = originalBytes;
+        state.books = books;
+        state.stats = stats;
+        state.nextUid = stats.reduce((m, s) => Math.max(m, s._uid || 0), 0) + 1;
+        state.nextBookId = books.reduce((m, b) => Math.max(m, b.id), 0) + 1;
+        state.undoStack = [];
+        state.changeCount = 0;
+        recalculateTotals();
+        state.originalSnapshot = {
+          books: state.books.length,
+          rows: state.stats.length,
+          totalSec: state.stats.reduce((a, s) => a + Math.max(0, s.duration), 0),
+        };
+        initAddFormDefaults();
+        renderAll();
+      }
+
+      /* =========================================================
+       * 4. Rendering
+       * ========================================================= */
+
+      function updateTopButtons() {
+        $("undoBtn").disabled = state.undoStack.length === 0;
+        $("exportTopBtn").disabled = !state.loaded;
+        const badge = $("changeCountBadge");
+        if (state.changeCount > 0) {
+          badge.textContent = state.changeCount;
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll(".section-view").forEach(s => {
+          s.classList.toggle("active", s.id === `view-${tabName}`);
+        });
+        document.querySelectorAll("[data-tab]").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.tab === tabName);
+        });
+        if (tabName === "add") updateAddPreview();
+        if (tabName === "books") renderBooks();
+        if (tabName === "sessions") renderSessions();
+        if (tabName === "overview") renderOverview();
+      }
+
+      function renderAll() {
+        updateTopButtons();
+        renderOverview();
+        populateBookDropdowns();
+        updateAddPreview();
+        renderBooks();
+        renderSessions();
+      }
+
+      function renderOverview() {
+        $("emptyWelcome").classList.toggle("hidden", state.loaded);
+        $("loadedOverview").classList.toggle("hidden", !state.loaded);
+        if (!state.loaded) return;
+
+        $("loadedFileName").textContent = state.fileName;
+        $("loadedMeta").textContent = t("loadedMeta")(state.books.length, state.stats.length.toLocaleString());
+
+        const totalSec = state.stats.reduce((a, s) => a + Math.max(0, s.duration), 0);
+        const streaks = computeStreaks();
+        const avgMinDay = streaks.days > 0 ? Math.round(totalSec / 60 / streaks.days) : 0;
+        const spikeCount = state.stats.filter(s => s.duration > 600).length;
+
+        $("kpiHours").textContent = (totalSec / 3600).toFixed(1) + "h";
+        $("kpiMins").textContent = t("minsTotal")(Math.round(totalSec / 60).toLocaleString());
+        $("kpiBooks").textContent = state.books.length;
+        $("kpiPages").textContent = t("pageReads")(state.stats.length.toLocaleString());
+        $("kpiDays").textContent = streaks.days;
+        $("kpiAvgDay").textContent = t("avgDay")(avgMinDay);
+        $("kpiStreak").textContent = streaks.best + "d";
+        $("kpiCurrentStreak").textContent = t("curStreak")(streaks.current);
+        $("spikeCountLabel").textContent = spikeCount;
+
+        // 14-day mini chart
+        const byDay = new Map();
+        for (const s of state.stats) {
+          if (s.start_time > 0 && s.duration > 0) {
+            const k = toLocalDateKey(s.start_time);
+            byDay.set(k, (byDay.get(k) || 0) + s.duration);
+          }
+        }
+        const days = [];
+        const today = new Date();
+        let maxSec = 60, sum14 = 0;
+        for (let i = 13; i >= 0; i--) {
+          const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+          const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          const sec = byDay.get(k) || 0;
+          sum14 += sec;
+          if (sec > maxSec) maxSec = sec;
+          days.push({ label: d.getDate(), key: k, sec });
+        }
+        $("chartTotalLabel").textContent = fmtDuration(sum14);
+        $("miniChart").innerHTML = days.map(d => {
+          const pct = Math.max(4, Math.round((d.sec / maxSec) * 100));
+          return `
+            <div class="bar-col" title="${d.key}: ${fmtDuration(d.sec)}">
+              <div class="bar ${d.sec === 0 ? "zero" : ""}" style="height:${pct}%"></div>
+              <div class="bar-lbl">${d.label}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function populateBookDropdowns() {
+        const sorted = [...state.books].sort((a, b) => a.title.localeCompare(b.title));
+        const addSel = $("addBookSelect");
+        const prevAdd = addSel.value;
+        addSel.innerHTML = sorted.length
+          ? sorted.map(b => `<option value="${b.id}">${escapeHtml(b.title)} (${fmtHours(b.total_read_time)})</option>`).join("")
+          : `<option value="">${escapeHtml(t("noBooksYet"))}</option>`;
+        if (prevAdd && sorted.some(b => String(b.id) === prevAdd)) addSel.value = prevAdd;
+
+        const sessSel = $("sessionBookFilter");
+        const prevSess = sessSel.value;
+        sessSel.innerHTML = `<option value="all">${escapeHtml(t("allBooks"))}</option>` +
+          sorted.map(b => `<option value="${b.id}">${escapeHtml(b.title)}</option>`).join("");
+        if (prevSess && (prevSess === "all" || sorted.some(b => String(b.id) === prevSess))) {
+          sessSel.value = prevSess;
+        }
+      }
+
+      function renderBooks() {
+        const list = $("booksList");
+        if (!state.loaded) {
+          list.innerHTML = `<div class="empty-state">${t("emptyLoadPrompt")}</div>`;
+          return;
+        }
+        const q = $("bookSearchInput").value.trim().toLowerCase();
+        const sort = $("bookSortSelect").value;
+        let items = state.books.filter(b =>
+          !q ||
+          b.title.toLowerCase().includes(q) ||
+          (b.authors || "").toLowerCase().includes(q) ||
+          (b.series || "").toLowerCase().includes(q)
+        );
+        if (sort === "time") items.sort((a, b) => (b.total_read_time || 0) - (a.total_read_time || 0));
+        else if (sort === "recent") items.sort((a, b) => (b.last_open || 0) - (a.last_open || 0));
+        else if (sort === "title") items.sort((a, b) => a.title.localeCompare(b.title));
+        else if (sort === "highlights") items.sort((a, b) => (b.highlights || 0) - (a.highlights || 0));
+
+        if (items.length === 0) {
+          list.innerHTML = `<div class="empty-state">${t("noBooksMatch")}</div>`;
+          return;
+        }
+
+        list.innerHTML = items.map(b => {
+          const pct = b.pages > 0 ? Math.min(100, Math.round((b.total_read_pages / b.pages) * 100)) : 0;
+          return `
+            <div class="book-item" data-edit-book="${b.id}">
+              <div class="book-info">
+                <div class="book-title">${escapeHtml(b.title)}</div>
+                <div class="book-author">${escapeHtml(b.authors || t("unknownAuthor"))}${b.series ? " · " + escapeHtml(b.series) : ""}</div>
+                <div class="book-meta">
+                  <span>${b.total_read_pages}${b.pages ? "/" + b.pages : ""} ${t("pagesLabel")}</span>
+                  ${b.highlights ? `<span>${b.highlights} ${t("highlightsLabel")}</span>` : ""}
+                  <span>${t("lastLabel")}: ${formatShortDate(b.last_open)}</span>
+                </div>
+                ${b.pages > 0 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ""}
+              </div>
+              <div class="book-right">
+                <div class="book-hours mono">${fmtHours(b.total_read_time)}</div>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${t("tapToEdit")}</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        list.querySelectorAll("[data-edit-book]").forEach(el => {
+          el.addEventListener("click", () => openBookModal(Number(el.dataset.editBook)));
+        });
+      }
+
+      function renderSessions() {
+        const list = $("sessionsList");
+        const summary = $("sessionsSummary");
+        const moreWrap = $("sessionsLoadMoreWrap");
+        if (!state.loaded) {
+          summary.textContent = "";
+          moreWrap.innerHTML = "";
+          list.innerHTML = `<div class="empty-state">${t("emptyLoadPrompt")}</div>`;
+          return;
+        }
+        const bookMap = new Map(state.books.map(b => [b.id, b]));
+        const bf = $("sessionBookFilter").value;
+        const df = $("sessionDateFilter").value;
+
+        let filtered = state.stats.filter(s => {
+          if (bf !== "all" && String(s.id_book) !== bf) return false;
+          if (df && toLocalDateKey(s.start_time) !== df) return false;
+          if (state.sessionFilterMode === "spikes" && s.duration <= 600) return false;
+          return true;
+        });
+        filtered.sort((a, b) => b.start_time - a.start_time);
+
+        const spikesInView = filtered.filter(s => s.duration > 600).length;
+        $("trimSpikesBtn").classList.toggle("hidden", spikesInView === 0 || state.sessionFilterMode !== "spikes");
+
+        summary.textContent = t("sessionsSummary")(Math.min(filtered.length, state.sessionPageLimit), filtered.length.toLocaleString(), spikesInView);
+
+        if (filtered.length === 0) {
+          moreWrap.innerHTML = "";
+          list.innerHTML = `<div class="empty-state">${state.sessionFilterMode === "spikes" ? t("noSpikes") : t("noSessionsMatch")}</div>`;
+          return;
+        }
+
+        const slice = filtered.slice(0, state.sessionPageLimit);
+        list.innerHTML = slice.map(s => {
+          const b = bookMap.get(s.id_book);
+          const isSpike = s.duration > 600;
+          return `
+            <div class="session-item ${isSpike ? "spike" : ""}">
+              <div class="session-info">
+                <div class="session-book">${escapeHtml(b ? b.title : "Book #" + s.id_book)}</div>
+                <div class="session-sub">
+                  ${formatDateTime(s.start_time)} · p.${s.page}${s.total_pages ? "/" + s.total_pages : ""}
+                  ${isSpike ? `<span class="tag tag-amber" style="margin-left:5px;">${t("spikeTag")}</span>` : ""}
+                </div>
+              </div>
+              <div class="session-actions">
+                <button class="btn-ghost btn-sm mono" data-edit-dur="${s._uid}" title="Edit duration">${fmtDuration(s.duration)}</button>
+                <button class="btn-danger btn-sm" data-del-stat="${s._uid}" title="Delete row">&times;</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        list.querySelectorAll("[data-del-stat]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const uid = Number(btn.dataset.delStat);
+            const idx = state.stats.findIndex(x => x._uid === uid);
+            if (idx === -1) return;
+            pushUndo();
+            const bookId = state.stats[idx].id_book;
+            state.stats.splice(idx, 1);
+            recalculateTotals(bookId);
+            renderAll();
+            toast(t("toastDeletedRow"));
+          });
+        });
+
+        list.querySelectorAll("[data-edit-dur]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const uid = Number(btn.dataset.editDur);
+            const row = state.stats.find(x => x._uid === uid);
+            if (!row) return;
+            openConfirmModal(
+              t("confirmTrimTitle"),
+              t("confirmTrimBody")(fmtDuration(row.duration)),
+              t("confirmTrimOk"),
+              () => {
+                pushUndo();
+                row.duration = 300;
+                recalculateTotals(row.id_book);
+                renderAll();
+                toast(t("toastUpdatedDur"));
+              }
+            );
+          });
+        });
+
+        if (filtered.length > state.sessionPageLimit) {
+          moreWrap.innerHTML = `<button id="loadMoreSessBtn" class="btn-ghost btn-sm">${t("loadMoreBtn")(filtered.length - state.sessionPageLimit)}</button>`;
+          $("loadMoreSessBtn").addEventListener("click", () => {
+            state.sessionPageLimit += 60;
+            renderSessions();
+          });
+        } else {
+          moreWrap.innerHTML = "";
+        }
+      }
+
+      /* =========================================================
+       * 5. Add Reading Hours Logic
+       * ========================================================= */
+
+      function initAddFormDefaults() {
+        const tk = todayKey();
+        if (!$("addDateSingle").value) $("addDateSingle").value = tk;
+        if (!$("addDateStart").value) $("addDateStart").value = tk;
+        if (!$("addDateEnd").value) $("addDateEnd").value = tk;
+      }
+
+      function computeAddPlan() {
+        const hours = Math.max(0, parseInt($("addHoursInput").value, 10) || 0);
+        const mins = Math.max(0, parseInt($("addMinsInput").value, 10) || 0);
+        const totalSec = hours * 3600 + mins * 60;
+
+        let dayKeys = [];
+        if (state.dateMode === "single") {
+          const dk = $("addDateSingle").value || todayKey();
+          dayKeys = [dk];
+        } else {
+          const s = $("addDateStart").value || todayKey();
+          const e = $("addDateEnd").value || s;
+          const [sy, sm, sd] = s.split("-").map(Number);
+          const [ey, em, ed] = e.split("-").map(Number);
+          let cur = Date.UTC(sy, sm - 1, sd);
+          const end = Date.UTC(ey, em - 1, ed);
+          if (end < cur) dayKeys = [s];
+          else {
+            const count = Math.min(365, Math.round((end - cur) / 86400000) + 1);
+            for (let i = 0; i < count; i++) {
+              const d = new Date(cur + i * 86400000);
+              dayKeys.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`);
+            }
+          }
+        }
+
+        // Target ~90-120s per page row so reading speed & streak views look natural
+        const targetRowSec = 105;
+        let totalRows = totalSec > 0 ? Math.max(dayKeys.length, Math.round(totalSec / targetRowSec)) : 0;
+        // Cap row explosion on huge bulk entries
+        if (totalRows > 600) totalRows = 600;
+        const avgSec = totalRows > 0 ? Math.round(totalSec / totalRows) : 0;
+
+        return { totalSec, dayKeys, totalRows, avgSec };
+      }
+
+      function updateAddPreview() {
+        const plan = computeAddPlan();
+        $("pvRows").textContent = plan.totalRows;
+        $("pvDays").textContent = plan.dayKeys.length;
+        $("pvSecPage").textContent = plan.avgSec + "s";
+      }
+
+      function handleAddReadingHours() {
+        if (!state.loaded) {
+          // If user starts right in Add Hours, initialize an empty KOReader DB cleanly
+          loadIntoState("statistics.sqlite3", null, [], []);
+        }
+        const plan = computeAddPlan();
+        if (plan.totalSec <= 0) {
+          toast(t("toastMinOne"));
+          return;
+        }
+
+        let targetBook = null;
+        if (state.addBookMode === "new" || state.books.length === 0) {
+          const title = $("newBookTitle").value.trim();
+          if (!title) {
+            toast(t("toastEnterTitle"));
+            $("newBookTitle").focus();
+            return;
+          }
+          const authors = $("newBookAuthor").value.trim();
+          const pages = Math.max(1, parseInt($("newBookPages").value, 10) || 300);
+          pushUndo();
+          targetBook = {
+            id: state.nextBookId++,
+            title,
+            authors,
+            notes: 0,
+            last_open: 0,
+            highlights: 0,
+            pages,
+            series: "",
+            language: "en",
+            md5: simpleHashHex(title + "|" + authors + "|" + Date.now()),
+            total_read_time: 0,
+            total_read_pages: 0,
+          };
+          state.books.push(targetBook);
+        } else {
+          const id = Number($("addBookSelect").value);
+          targetBook = state.books.find(b => b.id === id);
+          if (!targetBook) {
+            toast(t("toastSelectBook"));
+            return;
+          }
+          pushUndo();
+        }
+
+        // Determine page span
+        const bookTotalPages = Math.max(1, targetBook.pages || 300);
+        const startPageInput = parseInt($("addStartPage").value, 10);
+        const endPageInput = parseInt($("addEndPage").value, 10);
+        const startPage = !isNaN(startPageInput) && startPageInput > 0 ? startPageInput : 1;
+        const endPage = !isNaN(endPageInput) && endPageInput >= startPage
+          ? endPageInput
+          : Math.min(bookTotalPages, startPage + plan.totalRows - 1);
+
+        // Existing (id_book, page, start_time) collision set
+        const existingKeys = new Set(
+          state.stats
+            .filter(s => s.id_book === targetBook.id)
+            .map(s => `${s.page}:${s.start_time}`)
+        );
+
+        const [hh, mm] = ($("addStartTime").value || "20:00").split(":").map(Number);
+        const rowsPerDayBase = Math.floor(plan.totalRows / plan.dayKeys.length);
+        const rowsPerDayRem = plan.totalRows % plan.dayKeys.length;
+        const secPerRowBase = Math.floor(plan.totalSec / plan.totalRows);
+        let secRem = plan.totalSec - secPerRowBase * plan.totalRows;
+
+        let created = 0;
+        let globalIdx = 0;
+
+        for (let di = 0; di < plan.dayKeys.length; di++) {
+          const dk = plan.dayKeys[di];
+          const [y, m, d] = dk.split("-").map(Number);
+          const dayStart = new Date(y, m - 1, d, hh || 20, mm || 0, 0, 0);
+          let cursorTs = Math.floor(dayStart.getTime() / 1000);
+          const rowsToday = rowsPerDayBase + (di < rowsPerDayRem ? 1 : 0);
+
+          for (let ri = 0; ri < rowsToday; ri++) {
+            const dur = secPerRowBase + (secRem > 0 ? 1 : 0);
+            if (secRem > 0) secRem--;
+
+            const pageSpan = Math.max(1, endPage - startPage + 1);
+            const page = startPage + Math.floor((globalIdx * pageSpan) / Math.max(1, plan.totalRows));
+            globalIdx++;
+
+            // Ensure strictly unique (id_book, page, start_time)
+            while (existingKeys.has(`${page}:${cursorTs}`)) {
+              cursorTs += 1;
+            }
+            existingKeys.add(`${page}:${cursorTs}`);
+
+            state.stats.push({
+              _uid: state.nextUid++,
+              id_book: targetBook.id,
+              page,
+              start_time: cursorTs,
+              duration: dur,
+              total_pages: bookTotalPages,
+            });
+            cursorTs += Math.max(dur, 1);
+            created++;
+          }
+        }
+
+        recalculateTotals(targetBook.id);
+        renderAll();
+        toast(t("toastAddedTime")(fmtDuration(plan.totalSec), created, targetBook.title));
+        $("newBookTitle").value = "";
+        switchTab("overview");
+      }
+
+      /* =========================================================
+       * 6. Modals (Book Edit, Export, Confirm)
+       * ========================================================= */
+
+      function openBookModal(bookId) {
+        const b = state.books.find(x => x.id === bookId);
+        if (!b) return;
+        state.editingBookId = bookId;
+        $("bookModalTitle").textContent = "Edit Book";
+        $("editBookTitle").value = b.title || "";
+        $("editBookAuthors").value = b.authors || "";
+        $("editBookSeries").value = b.series || "";
+        $("editBookLang").value = b.language || "";
+        $("editBookPages").value = b.pages || 0;
+        $("editBookHighlights").value = b.highlights || 0;
+        $("editBookNotes").value = b.notes || 0;
+
+        const others = state.books.filter(x => x.id !== bookId).sort((a, c) => a.title.localeCompare(c.title));
+        $("mergeTargetSelect").innerHTML = others.length
+          ? `<option value="">${t("chooseTarget")}</option>` + others.map(o => `<option value="${o.id}">${escapeHtml(o.title)}</option>`).join("")
+          : `<option value="">${t("noOtherBooks")}</option>`;
+
+        $("bookModal").classList.add("open");
+      }
+
+      function closeModal(id) {
+        $(id).classList.remove("open");
+      }
+
+      function openConfirmModal(title, body, okLabel, cb) {
+        $("confirmTitle").textContent = title;
+        $("confirmBody").textContent = body;
+        $("confirmOkBtn").textContent = okLabel || "Confirm";
+        state.confirmCallback = cb;
+        $("confirmModal").classList.add("open");
+      }
+
+      function openExportModal() {
+        if (!state.loaded) return;
+        const orig = state.originalSnapshot || { books: 0, rows: 0, totalSec: 0 };
+        const curSec = state.stats.reduce((a, s) => a + Math.max(0, s.duration), 0);
+        const diffSec = curSec - orig.totalSec;
+        const sign = diffSec >= 0 ? "+" : "";
+
+        $("diffBooks").textContent = `${orig.books} → ${state.books.length}`;
+        $("diffHours").textContent = `${(curSec / 3600).toFixed(1)}h (${sign}${(diffSec / 3600).toFixed(1)}h)`;
+        $("diffRows").textContent = `${orig.rows.toLocaleString()} → ${state.stats.length.toLocaleString()}`;
+        $("diffChanges").textContent = state.changeCount;
+        $("downloadBackupBtn").disabled = !state.originalBytes;
+        $("exportModal").classList.add("open");
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+          a.remove();
+        }, 400);
+      }
+
+      /* =========================================================
+       * 6b. Multi-Device Statistics Merge / Integration
+       * ========================================================= */
+
+      function normalizeKeyPart(val) {
+        return String(val || "").trim().toLowerCase().replace(/\s+/g, " ");
+      }
+
+      function mergeIntoState(sourceLabel, incomingBooks, incomingStats) {
+        const prevTotalSec = state.stats.reduce((a, r) => a + Math.max(0, r.duration), 0);
+        pushUndo();
+
+        // Build lookup indexes for existing books
+        const byMd5 = new Map();
+        const byTitleAuthor = new Map();
+        for (const b of state.books) {
+          if (b.md5 && b.md5.trim()) byMd5.set(b.md5.trim().toLowerCase(), b);
+          const ta = normalizeKeyPart(b.title) + "||" + normalizeKeyPart(b.authors);
+          if (ta !== "||") byTitleAuthor.set(ta, b);
+        }
+
+        // Map incoming book.id -> target book.id
+        const idMap = new Map();
+        let booksAdded = 0;
+        let booksMatched = 0;
+
+        for (const ib of incomingBooks) {
+          const md5Key = (ib.md5 || "").trim().toLowerCase();
+          const taKey = normalizeKeyPart(ib.title) + "||" + normalizeKeyPart(ib.authors);
+          let target = (md5Key && byMd5.get(md5Key)) || (taKey !== "||" && byTitleAuthor.get(taKey)) || null;
+
+          if (target) {
+            booksMatched++;
+            if (!target.authors && ib.authors) target.authors = ib.authors;
+            if (!target.series && ib.series) target.series = ib.series;
+            if (!target.language && ib.language) target.language = ib.language;
+            if (!target.md5 && ib.md5) {
+              target.md5 = ib.md5;
+              byMd5.set(ib.md5.trim().toLowerCase(), target);
+            }
+            target.pages = Math.max(target.pages || 0, ib.pages || 0);
+            target.highlights = Math.max(target.highlights || 0, ib.highlights || 0);
+            target.notes = Math.max(target.notes || 0, ib.notes || 0);
+            target.last_open = Math.max(target.last_open || 0, ib.last_open || 0);
+          } else {
+            booksAdded++;
+            target = {
+              id: state.nextBookId++,
+              title: ib.title || "Untitled",
+              authors: ib.authors || "",
+              notes: ib.notes || 0,
+              last_open: ib.last_open || 0,
+              highlights: ib.highlights || 0,
+              pages: ib.pages || 0,
+              series: ib.series || "",
+              language: ib.language || "",
+              md5: ib.md5 || "",
+              total_read_time: 0,
+              total_read_pages: 0,
+            };
+            state.books.push(target);
+            if (md5Key) byMd5.set(md5Key, target);
+            if (taKey !== "||") byTitleAuthor.set(taKey, target);
+          }
+          idMap.set(ib.id, target.id);
+        }
+
+        // Index existing reading rows by KOReader primary key (id_book, page, start_time)
+        const rowMap = new Map();
+        for (const r of state.stats) {
+          rowMap.set(`${r.id_book}:${r.page}:${r.start_time}`, r);
+        }
+
+        let rowsAdded = 0;
+        let rowsDupes = 0;
+        let rowsExtended = 0;
+
+        for (const ir of incomingStats) {
+          const targetBookId = idMap.get(ir.id_book);
+          if (targetBookId === undefined) continue;
+          const key = `${targetBookId}:${ir.page}:${ir.start_time}`;
+          const existing = rowMap.get(key);
+          if (existing) {
+            rowsDupes++;
+            if ((ir.duration || 0) > (existing.duration || 0)) {
+              existing.duration = ir.duration;
+              rowsExtended++;
+            }
+          } else {
+            const newRow = {
+              _uid: state.nextUid++,
+              id_book: targetBookId,
+              page: ir.page,
+              start_time: ir.start_time,
+              duration: ir.duration,
+              total_pages: ir.total_pages,
+            };
+            state.stats.push(newRow);
+            rowMap.set(key, newRow);
+            rowsAdded++;
+          }
+        }
+
+        recalculateTotals();
+        const newTotalSec = state.stats.reduce((a, r) => a + Math.max(0, r.duration), 0);
+        const addedSec = Math.max(0, newTotalSec - prevTotalSec);
+
+        if (state.fileName && !state.fileName.includes("merged")) {
+          state.fileName = state.fileName.replace(/\.sqlite3$/i, "") + " (merged)";
+        }
+
+        renderAll();
+
+        $("mergeSourceLabel").textContent = t("integratedLabel")(sourceLabel);
+        $("mergeBooksSummary").textContent = `+${booksAdded} / ${booksMatched}`;
+        $("mergeTimeSummary").textContent = `+${fmtDuration(addedSec)}`;
+        $("mergeRowsAdded").textContent = rowsAdded.toLocaleString();
+        $("mergeRowsDupes").textContent = rowsExtended > 0
+          ? `${rowsDupes.toLocaleString()} ${t("longerSuffix")(rowsExtended)}`
+          : rowsDupes.toLocaleString();
+        $("mergeModal").classList.add("open");
+      }
+
+      function openKoboPreviewModal(sourceName, parsed) {
+        state.pendingKobo = { sourceName, parsed };
+        const m = parsed.koboMeta;
+        $("koboStatBooks").textContent = m.booksFound.toLocaleString();
+        $("koboStatHours").textContent = (m.totalSec / 3600).toFixed(1) + "h";
+        $("koboStatReal").textContent = m.realSessions.toLocaleString();
+        $("koboStatBackfill").textContent = m.backfilledBooks.toLocaleString();
+        $("koboSourceNote").textContent = `${t("koboSourcePrefix")}: ${sourceName}`;
+        $("koboModal").classList.add("open");
+      }
+
+      async function handleMultipleFiles(fileList, forceMerge) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        try {
+          let aggBooks = [], aggStats = [];
+          const names = [];
+          let startIdx = 0;
+
+          if (!state.loaded || !forceMerge) {
+            const f0 = files[0];
+            const buf = await f0.arrayBuffer();
+            const parsed = readSQLiteDatabase(buf);
+            if (parsed.format === "kobo" && files.length === 1) {
+              openKoboPreviewModal(f0.name, parsed);
+              return;
+            }
+            loadIntoState(f0.name, parsed.format === "kobo" ? null : new Uint8Array(buf), parsed.books, parsed.stats);
+            startIdx = 1;
+            if (files.length === 1) {
+              toast(t("toastLoaded")(parsed.books.length, parsed.stats.length.toLocaleString()));
+              return;
+            }
+          }
+
+          for (let i = startIdx; i < files.length; i++) {
+            const f = files[i];
+            const buf = await f.arrayBuffer();
+            const parsed = readSQLiteDatabase(buf);
+            if (parsed.format === "kobo" && files.length === 1 && forceMerge) {
+              openKoboPreviewModal(f.name, parsed);
+              return;
+            }
+            const offset = (i + 1) * 1000000;
+            parsed.books.forEach(b => aggBooks.push({ ...b, id: b.id + offset }));
+            parsed.stats.forEach(r => aggStats.push({ ...r, id_book: r.id_book + offset }));
+            names.push(parsed.format === "kobo" ? f.name + " (Kobo)" : f.name);
+          }
+
+          if (names.length > 0) {
+            mergeIntoState(names.join(", "), aggBooks, aggStats);
+          }
+        } catch (err) {
+          toast("Error: " + err.message);
+        }
+      }
+
+      /* =========================================================
+       * 6c. Internationalization (English / 繁體中文)
+       * ========================================================= */
+
+      const I18N = {
+        en: {
+          pageTitle: "KOReader Stats Editor — Offline Mobile Editor",
+          appTitle: "KOReader Stats Editor",
+          offlinePill: "100% Offline",
+          langToggle: "繁體中文",
+          exportBtn: "Export",
+          tabOverview: "Overview",
+          tabAdd: "+ Add Hours",
+          tabAddShort: "Add Hours",
+          tabBooks: "Books",
+          tabSessions: "Sessions",
+          dzHeading: 'Open your <span class="mono">statistics.sqlite3</span>',
+          dzDesc: 'Drop one or more <span class="mono">.sqlite3</span> files to edit or merge multiple devices—100% locally, zero uploads, zero internet needed.',
+          pickFile: "Choose .sqlite3 File",
+          tryDemo: "Try Demo Library",
+          warnBefore: '<strong>Before replacing on your device:</strong> On Android, find the file at <span class="mono">/storage/emulated/0/koreader/settings/statistics.sqlite3</span>. Always <strong>force-close KOReader</strong> before copying your edited file back so it doesn\'t overwrite your changes from memory.',
+          mergeBtn: "Merge .sqlite3",
+          replaceBtn: "Replace",
+          quickAdd: "+ Add Hours",
+          kpiTotalTime: "Total Time",
+          kpiBooks: "Books",
+          kpiDays: "Reading Days",
+          kpiStreak: "Best Streak",
+          last14Days: "Last 14 Days",
+          quickActions: "Quick Actions",
+          qaAddHours: "+ Add Reading Hours",
+          qaMergeFiles: "Merge Device Files",
+          qaSpikes: 'Inspect Long Spikes (<span id="spikeCountLabel">{n}</span>)',
+          qaRecalc: "Recalculate Totals",
+          addCardTitle: "Add Reading Hours",
+          addCardSub: 'Inserts properly spaced rows into <span class="mono">page_stat_data</span> and updates book totals so calendars, streaks, and KOReader Wrapped all reflect the added time.',
+          modeExisting: "Existing Book",
+          modeNew: "+ New Book",
+          lblSelectBook: "Select Book",
+          lblBookTitle: "Book Title *",
+          phBookTitle: "e.g. Project Hail Mary",
+          lblAuthor: "Author",
+          phAuthor: "e.g. Andy Weir",
+          lblTotalPages: "Total Pages",
+          lblHoursAdd: "Hours to Add",
+          lblMinsAdd: "Minutes to Add",
+          dateSingle: "Single Day",
+          dateRange: "Spread Across Days",
+          lblReadDate: "Reading Date",
+          lblStartTime: "Start Time",
+          lblStartDate: "Start Date",
+          lblEndDate: "End Date",
+          lblStartPage: "Start Page (optional)",
+          lblEndPage: "End Page (optional)",
+          phAuto: "Auto",
+          pvRowsLbl: "Page rows created",
+          pvDaysLbl: "Day(s) covered",
+          pvSecPageLbl: "Avg per page row",
+          submitAddBtn: "Add Reading Time to Database",
+          phSearchBooks: "Search title or author...",
+          sortTime: "Most Time",
+          sortRecent: "Recently Read",
+          sortTitle: "Title A–Z",
+          sortHighlights: "Most Highlights",
+          allBooks: "All Books",
+          filterAllRows: "All Rows",
+          filterSpikes: "Spikes (> 10 min/page)",
+          trimSpikes: "Cap Spikes at 5m",
+          editBookTitle: "Edit Book",
+          lblTitle: "Title",
+          lblAuthors: "Authors",
+          lblSeries: "Series",
+          lblLanguage: "Language",
+          lblPages: "Pages",
+          lblHighlights: "Highlights",
+          lblNotes: "Notes",
+          lblMergeInto: "Merge this book into another (optional)",
+          mergeBtnShort: "Merge",
+          deleteBook: "Delete Book",
+          saveChanges: "Save Changes",
+          exportModalTitle: "Export statistics.sqlite3",
+          exportWarn: '<strong>Force-close KOReader first!</strong> Copy the new file to <span class="mono">koreader/settings/statistics.sqlite3</span> while KOReader isn\'t running. Keep a backup copy of your original file just in case.',
+          diffBooksLbl: "Books",
+          diffHoursLbl: "Total Time",
+          diffRowsLbl: "Page Stat Rows",
+          diffChangesLbl: "Edits This Session",
+          dlEditedBtn: "Download Edited statistics.sqlite3",
+          dlBackupBtn: "Original Backup",
+          dlCsvBtn: "Export Summary CSV",
+          mergeModalTitle: "Merge Complete",
+          mergeBooksLbl: "Books Added / Matched",
+          mergeTimeLbl: "Net Time Added",
+          mergeRowsAddedLbl: "New Session Rows",
+          mergeRowsDupesLbl: "Duplicates Skipped",
+          mergeNote: 'Matched books by <span class="mono">md5</span> (or normalized title + author) and deduplicated events on <span class="mono">(book, page, start_time)</span>. You can tap Undo in the top bar to revert.',
+          doneBtn: "Done",
+          cancelBtn: "Cancel",
+          confirmBtn: "Confirm",
+          loadedMeta: (books, rows) => `${books} books · ${rows} page events · 100% local`,
+          minsTotal: (m) => `${m} mins total`,
+          pageReads: (r) => `${r} page reads`,
+          avgDay: (m) => `${m}m / active day`,
+          curStreak: (d) => `Current: ${d}d`,
+          tapToEdit: "Tap to edit",
+          unknownAuthor: "Unknown author",
+          pagesLabel: "pages",
+          highlightsLabel: "highlights",
+          lastLabel: "Last",
+          emptyLoadPrompt: 'Load a <span class="mono">statistics.sqlite3</span> file or tap <strong>Try Demo Library</strong> in Overview first.',
+          noBooksMatch: "No matching books found.",
+          noSpikes: "Nice! No long spikes found.",
+          noSessionsMatch: "No reading rows match these filters.",
+          spikeTag: "Spike",
+          sessionsSummary: (shown, total, spikes) => `Showing ${shown} of ${total} row(s) · ${spikes} spike(s) over 10m/page`,
+          loadMoreBtn: (rem) => `Load 60 More (${rem} remaining)`,
+          integratedLabel: (src) => `Integrated: ${src}`,
+          chooseTarget: "Choose target book...",
+          noOtherBooks: "No other books",
+          noBooksYet: "No books yet — switch to + New Book",
+          longerSuffix: (n) => `(${n} longer)`,
+          never: "Never",
+          toastUndo: "Undid last change",
+          toastDemo: "Loaded demo library (includes 1 spike row to try pruning!)",
+          toastLoaded: (b, r) => `Loaded ${b} books & ${r} rows`,
+          toastRecalc: "Recalculated totals for all books",
+          toastDeletedRow: "Deleted reading row",
+          toastUpdatedDur: "Updated duration to 5m",
+          toastSavedBook: "Saved book details",
+          toastDeletedBook: (t) => `Deleted "${t}"`,
+          toastMergedBook: (t) => `Merged into "${t}"`,
+          toastCapped: (n) => `Capped ${n} spike row(s) at 5m`,
+          toastMinOne: "Enter at least 1 minute to add.",
+          toastEnterTitle: "Please enter a book title.",
+          toastSelectBook: "Please select a book.",
+          toastAddedTime: (d, n, t) => `Added ${d} across ${n} rows to "${t}"`,
+          toastSelectMerge: "Select a target book to merge into.",
+          toastDlEdited: "Downloaded edited statistics.sqlite3!",
+          toastDlBackup: "Downloaded original backup",
+          toastDlCsv: "Exported summary CSV",
+          toastExportFail: (m) => `Export failed: ${m}`,
+          confirmTrimTitle: "Trim Reading Row Duration",
+          confirmTrimBody: (d) => `Reduce this single page row from ${d} to 5m (300s)?`,
+          confirmTrimOk: "Set to 5m",
+          confirmCapTitle: "Cap All Spikes at 5 Minutes?",
+          confirmCapBody: (n) => `This will lower ${n} row(s) currently over 10 minutes down to 5 minutes (300s) each and recalculate book totals.`,
+          confirmCapOk: "Cap Spikes",
+          confirmMergeTitle: "Merge Books?",
+          confirmMergeBody: (s, d) => `Move all reading sessions from "${s}" into "${d}" (deduplicating identical page/time rows) and remove the duplicate entry?`,
+          confirmMergeOk: "Merge",
+          confirmDelTitle: "Delete Book?",
+          confirmDelBody: (t) => `Remove "${t}" and all of its reading session rows from this export? You can Undo before downloading.`,
+          confirmDelOk: "Delete",
+          pickFile: "Choose File(s)",
+          dzDesc: 'Drop KOReader (<span class="mono">.sqlite3</span>) or Kobo (<span class="mono">KoboReader.sqlite</span>) files—100% locally, zero uploads.',
+          qaMergeFiles: "Merge KOReader / Kobo",
+          formatLimitsTitle: "Format Support & Limitations",
+          formatLimitsBody: '<div><strong style="color:var(--text);">KOReader (.sqlite3):</strong> Full two-way read/write with exact per-page timestamps and durations.</div><div><strong style="color:var(--text);">Kobo (KoboReader.sqlite):</strong> <strong>One-way import only</strong>—writing back to Kobo risks database corruption. Real daily sessions are read from <span class="mono">AnalyticsEvents</span> when present, but Kobo wipes that table on Wi-Fi sync; missing history is estimated from <span class="mono">TimeSpentReading</span> anchored to <span class="mono">DateLastRead</span>.</div><div><strong style="color:var(--text);">Boox NeoReader:</strong> Not directly supported—NeoReader keeps reading time in private Android storage with no built-in stats export. Use <strong>+ Add Hours</strong> to log Boox books manually, or install KOReader on your Boox device.</div>',
+          koboModalTitle: "Kobo Import Preview",
+          koboLimitsNotice: '<strong>Kobo Limitations:</strong> This is a <strong>one-way import</strong> into KOReader format (never write back to <span class="mono">KoboReader.sqlite</span>). Kobo clears <span class="mono">AnalyticsEvents</span> when syncing over Wi-Fi, so older daily timelines may be missing; unlogged hours are estimated from <span class="mono">TimeSpentReading</span> anchored to <span class="mono">DateLastRead</span>.',
+          koboLblBooks: "Books Found",
+          koboLblHours: "Total Time",
+          koboLblReal: "Real Sessions (Analytics)",
+          koboLblBackfill: "Backfilled Books",
+          koboConfirmBtn: "Import & Merge",
+          koboSourcePrefix: "Source",
+        },
+        "zh-TW": {
+          pageTitle: "KOReader 閱讀統計編輯器 — 離線行動版",
+          appTitle: "KOReader 統計編輯器",
+          offlinePill: "完全離線",
+          langToggle: "EN",
+          exportBtn: "匯出",
+          tabOverview: "總覽",
+          tabAdd: "+ 新增時數",
+          tabAddShort: "新增時數",
+          tabBooks: "書籍",
+          tabSessions: "紀錄",
+          dzHeading: '開啟你的 <span class="mono">statistics.sqlite3</span>',
+          dzDesc: '拖放或選取一個以上的 <span class="mono">.sqlite3</span> 檔案即可編輯或合併多裝置紀錄——全程本機處理、零上傳、免連網。',
+          pickFile: "選擇 .sqlite3 檔案",
+          tryDemo: "試用範例書庫",
+          warnBefore: '<strong>覆蓋裝置檔案前請注意：</strong>Android 版檔案位於 <span class="mono">/storage/emulated/0/koreader/settings/statistics.sqlite3</span>。複製回裝置前請務必先<strong>強制關閉 KOReader</strong>，以免程式將記憶體中的舊資料覆寫回來。',
+          mergeBtn: "合併 .sqlite3",
+          replaceBtn: "更換檔案",
+          quickAdd: "+ 新增時數",
+          kpiTotalTime: "總閱讀時間",
+          kpiBooks: "書籍數量",
+          kpiDays: "閱讀天數",
+          kpiStreak: "最長連續天數",
+          last14Days: "近 14 天",
+          quickActions: "快速操作",
+          qaAddHours: "+ 新增閱讀時數",
+          qaMergeFiles: "合併其他裝置檔案",
+          qaSpikes: '檢查異常長停留 (<span id="spikeCountLabel">{n}</span>)',
+          qaRecalc: "重新計算總計",
+          addCardTitle: "新增閱讀時數",
+          addCardSub: '會在 <span class="mono">page_stat_data</span> 中寫入合理分散的閱讀紀錄並更新書籍總計，讓行事曆、連續天數與 KOReader Wrapped 都能同步顯示。',
+          modeExisting: "現有書籍",
+          modeNew: "+ 新增書籍",
+          lblSelectBook: "選擇書籍",
+          lblBookTitle: "書名 *",
+          phBookTitle: "例如：極限返航",
+          lblAuthor: "作者",
+          phAuthor: "例如：安迪・威爾",
+          lblTotalPages: "總頁數",
+          lblHoursAdd: "新增小時",
+          lblMinsAdd: "新增分鐘",
+          dateSingle: "單日紀錄",
+          dateRange: "分散至多日",
+          lblReadDate: "閱讀日期",
+          lblStartTime: "開始時間",
+          lblStartDate: "開始日期",
+          lblEndDate: "結束日期",
+          lblStartPage: "起始頁碼（選填）",
+          lblEndPage: "結束頁碼（選填）",
+          phAuto: "自動",
+          pvRowsLbl: "將建立的紀錄筆數",
+          pvDaysLbl: "涵蓋天數",
+          pvSecPageLbl: "平均每頁秒數",
+          submitAddBtn: "寫入閱讀時間至資料庫",
+          phSearchBooks: "搜尋書名或作者...",
+          sortTime: "閱讀時間最長",
+          sortRecent: "最近閱讀",
+          sortTitle: "書名 A–Z",
+          sortHighlights: "劃線最多",
+          allBooks: "全部書籍",
+          filterAllRows: "全部紀錄",
+          filterSpikes: "異常長停留 (> 10 分/頁)",
+          trimSpikes: "全部縮短至 5 分鐘",
+          editBookTitle: "編輯書籍資訊",
+          lblTitle: "書名",
+          lblAuthors: "作者",
+          lblSeries: "系列",
+          lblLanguage: "語言",
+          lblPages: "頁數",
+          lblHighlights: "劃線數",
+          lblNotes: "筆記數",
+          lblMergeInto: "將此書合併至另一本書（選填）",
+          mergeBtnShort: "合併",
+          deleteBook: "刪除書籍",
+          saveChanges: "儲存變更",
+          exportModalTitle: "匯出 statistics.sqlite3",
+          exportWarn: '<strong>請先強制關閉 KOReader！</strong>確認程式未在執行時，再將新檔案複製至 <span class="mono">koreader/settings/statistics.sqlite3</span>，並建議保留原始備份檔。',
+          diffBooksLbl: "書籍數量",
+          diffHoursLbl: "總閱讀時間",
+          diffRowsLbl: "閱讀紀錄筆數",
+          diffChangesLbl: "本次編輯次數",
+          dlEditedBtn: "下載編輯後的 statistics.sqlite3",
+          dlBackupBtn: "下載原始備份",
+          dlCsvBtn: "匯出摘要 CSV",
+          mergeModalTitle: "合併完成",
+          mergeBooksLbl: "新增 / 配對書籍",
+          mergeTimeLbl: "淨增加時間",
+          mergeRowsAddedLbl: "新增紀錄筆數",
+          mergeRowsDupesLbl: "略過重複筆數",
+          mergeNote: '已依 <span class="mono">md5</span>（或標準化書名＋作者）配對書籍，並依 <span class="mono">(book, page, start_time)</span> 去除重複紀錄。如需還原，可點擊上方「復原」。',
+          doneBtn: "完成",
+          cancelBtn: "取消",
+          confirmBtn: "確認",
+          loadedMeta: (books, rows) => `${books} 本書 · ${rows} 筆翻頁紀錄 · 本機離線處理`,
+          minsTotal: (m) => `共 ${m} 分鐘`,
+          pageReads: (r) => `${r} 筆翻頁紀錄`,
+          avgDay: (m) => `活躍日平均 ${m} 分`,
+          curStreak: (d) => `目前連續：${d} 天`,
+          tapToEdit: "點擊編輯",
+          unknownAuthor: "未知作者",
+          pagesLabel: "頁",
+          highlightsLabel: "劃線",
+          lastLabel: "最後閱讀",
+          emptyLoadPrompt: '請先在「總覽」載入 <span class="mono">statistics.sqlite3</span> 檔案，或點擊<strong>試用範例書庫</strong>。',
+          noBooksMatch: "找不到符合條件的書籍。",
+          noSpikes: "太好了！沒有發現異常長停留紀錄。",
+          noSessionsMatch: "沒有符合篩選條件的閱讀紀錄。",
+          spikeTag: "長停留",
+          sessionsSummary: (shown, total, spikes) => `顯示 ${shown} / ${total} 筆 · ${spikes} 筆超過 10 分鐘/頁`,
+          loadMoreBtn: (rem) => `再載入 60 筆（剩餘 ${rem} 筆）`,
+          integratedLabel: (src) => `已合併：${src}`,
+          chooseTarget: "選擇目標書籍...",
+          noOtherBooks: "沒有其他書籍",
+          noBooksYet: "尚無書籍 — 請切換至「+ 新增書籍」",
+          longerSuffix: (n) => `(${n} 筆保留較長)`,
+          never: "尚無紀錄",
+          toastUndo: "已復原上一步操作",
+          toastDemo: "已載入範例書庫（內含 1 筆長停留紀錄供測試）",
+          toastLoaded: (b, r) => `已載入 ${b} 本書與 ${r} 筆紀錄`,
+          toastRecalc: "已重新計算所有書籍總計",
+          toastDeletedRow: "已刪除該筆紀錄",
+          toastUpdatedDur: "已將停留時間縮短為 5 分鐘",
+          toastSavedBook: "已儲存書籍資訊",
+          toastDeletedBook: (t) => `已刪除「${t}」`,
+          toastMergedBook: (t) => `已合併至「${t}」`,
+          toastCapped: (n) => `已將 ${n} 筆異常紀錄縮短為 5 分鐘`,
+          toastMinOne: "請至少輸入 1 分鐘。",
+          toastEnterTitle: "請輸入書名。",
+          toastSelectBook: "請選擇書籍。",
+          toastAddedTime: (d, n, t) => `已新增 ${d}（${n} 筆紀錄）至「${t}」`,
+          toastSelectMerge: "請選擇要合併的目標書籍。",
+          toastDlEdited: "已下載編輯後的 statistics.sqlite3！",
+          toastDlBackup: "已下載原始備份檔",
+          toastDlCsv: "已匯出摘要 CSV",
+          toastExportFail: (m) => `匯出失敗：${m}`,
+          confirmTrimTitle: "縮短單筆停留時間",
+          confirmTrimBody: (d) => `確定要將這筆單頁紀錄從 ${d} 縮短為 5 分鐘（300 秒）嗎？`,
+          confirmTrimOk: "設為 5 分鐘",
+          confirmCapTitle: "將所有長停留縮短為 5 分鐘？",
+          confirmCapBody: (n) => `這會將目前 ${n} 筆超過 10 分鐘的紀錄縮短為每筆 5 分鐘（300 秒），並重新計算書籍總計。`,
+          confirmCapOk: "全部縮短",
+          confirmMergeTitle: "合併書籍？",
+          confirmMergeBody: (s, d) => `將「${s}」的所有閱讀紀錄移至「${d}」（自動去除重複頁面與時間），並刪除重複條目？`,
+          confirmMergeOk: "合併",
+          confirmDelTitle: "刪除書籍？",
+          confirmDelBody: (t) => `要從本次匯出中移除「${t}」及其所有閱讀紀錄嗎？下載前皆可按「復原」。`,
+          confirmDelOk: "刪除",
+          pickFile: "選擇檔案",
+          dzDesc: '拖放 KOReader (<span class="mono">.sqlite3</span>) 或 Kobo (<span class="mono">KoboReader.sqlite</span>) 檔案——全程本機處理、零上傳。',
+          qaMergeFiles: "合併 KOReader / Kobo",
+          formatLimitsTitle: "格式支援與限制說明",
+          formatLimitsBody: '<div><strong style="color:var(--text);">KOReader (.sqlite3)：</strong>支援完整雙向讀寫，精確保留每頁時間戳記與停留秒數。</div><div><strong style="color:var(--text);">Kobo (KoboReader.sqlite)：</strong><strong>僅支援單向匯入</strong>——直接回寫 Kobo 資料庫有損毀風險。若 <span class="mono">AnalyticsEvents</span> 尚未被 Wi-Fi 同步清除，會優先讀取真實單日閱讀紀錄；已清除的舊書時數則會依 <span class="mono">TimeSpentReading</span> 搭配 <span class="mono">DateLastRead</span> 回推產生。</div><div><strong style="color:var(--text);">Boox NeoReader：</strong>目前不支援直接匯入——NeoReader 將閱讀時間存於 Android 私有空間，沒有內建統計匯出功能。建議使用「<strong>+ 新增時數</strong>」手動補登，或在 Boox 上安裝 KOReader。</div>',
+          koboModalTitle: "Kobo 匯入預覽",
+          koboLimitsNotice: '<strong>Kobo 匯入限制：</strong>僅支援<strong>單向匯入</strong>至 KOReader 格式（請勿回寫 <span class="mono">KoboReader.sqlite</span>）。Kobo 在 Wi-Fi 同步時會清除 <span class="mono">AnalyticsEvents</span>，因此舊的每日紀錄可能缺漏；缺少的時數將依 <span class="mono">TimeSpentReading</span> 搭配 <span class="mono">DateLastRead</span> 回推補齊。',
+          koboLblBooks: "偵測書籍數",
+          koboLblHours: "總閱讀時間",
+          koboLblReal: "真實閱讀紀錄 (Analytics)",
+          koboLblBackfill: "回推補齊書數",
+          koboConfirmBtn: "匯入並合併",
+          koboSourcePrefix: "來源檔案",
+        },
+      };
+
+      function getLang() {
+        return state.lang === "zh-TW" ? "zh-TW" : "en";
+      }
+
+      function t(key) {
+        const dict = I18N[getLang()] || I18N.en;
+        return dict[key] !== undefined ? dict[key] : I18N.en[key];
+      }
+
+      function setText(el, val) { if (el) el.textContent = val; }
+      function setHtml(el, val) { if (el) el.innerHTML = val; }
+
+      function applyLanguage() {
+        const lang = getLang();
+        document.documentElement.setAttribute("lang", lang);
+        document.title = t("pageTitle");
+
+        setText(document.querySelector(".brand-title"), t("appTitle"));
+        setText(document.querySelector(".offline-pill"), t("offlinePill"));
+        setText($("langBtn"), t("langToggle"));
+
+        // Export button keeps its badge element intact
+        const exportBtn = $("exportTopBtn");
+        if (exportBtn) {
+          const badge = $("changeCountBadge");
+          exportBtn.childNodes[0].textContent = t("exportBtn") + " ";
+          if (badge && !exportBtn.contains(badge)) exportBtn.appendChild(badge);
+        }
+
+        // Desktop & Bottom Nav Tabs
+        document.querySelectorAll(".desktop-tabs [data-tab]").forEach(btn => {
+          const tab = btn.dataset.tab;
+          if (tab === "overview") btn.textContent = t("tabOverview");
+          else if (tab === "add") btn.textContent = t("tabAdd");
+          else if (tab === "books") btn.textContent = t("tabBooks");
+          else if (tab === "sessions") btn.textContent = t("tabSessions");
+        });
+        document.querySelectorAll(".bottom-nav [data-tab]").forEach(btn => {
+          const span = btn.querySelector("span");
+          if (!span) return;
+          const tab = btn.dataset.tab;
+          if (tab === "overview") span.textContent = t("tabOverview");
+          else if (tab === "add") span.textContent = t("tabAddShort");
+          else if (tab === "books") span.textContent = t("tabBooks");
+          else if (tab === "sessions") span.textContent = t("tabSessions");
+        });
+
+        // Overview empty state
+        setHtml(document.querySelector("#dropzone h2"), t("dzHeading"));
+        setHtml(document.querySelector("#dropzone p"), t("dzDesc"));
+        setText($("pickFileBtn"), t("pickFile"));
+        setText($("loadDemoBtn"), t("tryDemo"));
+        const warnBox = document.querySelector("#emptyWelcome .notice-amber > div:last-child");
+        setHtml(warnBox, t("warnBefore"));
+
+        // Overview loaded
+        setText($("mergeFileBtn"), t("mergeBtn"));
+        setText($("switchFileBtn"), t("replaceBtn"));
+        setText($("quickAddBtn"), t("quickAdd"));
+        const kpiLabels = document.querySelectorAll(".kpi .kpi-label");
+        if (kpiLabels.length >= 4) {
+          kpiLabels[0].textContent = t("kpiTotalTime");
+          kpiLabels[1].textContent = t("kpiBooks");
+          kpiLabels[2].textContent = t("kpiDays");
+          kpiLabels[3].textContent = t("kpiStreak");
+        }
+        const ovCards = document.querySelectorAll("#loadedOverview .card .card-title");
+        if (ovCards.length >= 2) {
+          const sp = ovCards[0].querySelector("span:first-child");
+          if (sp) sp.textContent = t("last14Days");
+          ovCards[1].textContent = t("quickActions");
+        }
+        setText($("goAddBtn"), t("qaAddHours"));
+        setText($("goMergeBtn"), t("qaMergeFiles"));
+        const spikeCount = state.stats.filter(s => s.duration > 600).length;
+        setHtml($("goSpikesBtn"), t("qaSpikes").replace("{n}", spikeCount));
+        setText($("recalcBtn"), t("qaRecalc"));
+
+        // Add Hours view
+        setText(document.querySelector("#view-add .card-title"), t("addCardTitle"));
+        setHtml(document.querySelector("#view-add .card-sub"), t("addCardSub"));
+        setText($("modeExistingBook"), t("modeExisting"));
+        setText($("modeNewBook"), t("modeNew"));
+        setText($("dateModeSingle"), t("dateSingle"));
+        setText($("dateModeRange"), t("dateRange"));
+        const setFieldLabel = (inputId, labelText) => {
+          const inp = $(inputId);
+          if (!inp) return;
+          const lbl = inp.closest("label.field");
+          if (lbl && lbl.childNodes[0]) lbl.childNodes[0].textContent = labelText + " ";
+        };
+        setFieldLabel("addBookSelect", t("lblSelectBook"));
+        setFieldLabel("newBookTitle", t("lblBookTitle"));
+        $("newBookTitle").placeholder = t("phBookTitle");
+        setFieldLabel("newBookAuthor", t("lblAuthor"));
+        $("newBookAuthor").placeholder = t("phAuthor");
+        setFieldLabel("newBookPages", t("lblTotalPages"));
+        setFieldLabel("addHoursInput", t("lblHoursAdd"));
+        setFieldLabel("addMinsInput", t("lblMinsAdd"));
+        setFieldLabel("addDateSingle", t("lblReadDate"));
+        setFieldLabel("addStartTime", t("lblStartTime"));
+        setFieldLabel("addDateStart", t("lblStartDate"));
+        setFieldLabel("addDateEnd", t("lblEndDate"));
+        setFieldLabel("addStartPage", t("lblStartPage"));
+        $("addStartPage").placeholder = t("phAuto");
+        setFieldLabel("addEndPage", t("lblEndPage"));
+        $("addEndPage").placeholder = t("phAuto");
+        const pvLbls = document.querySelectorAll(".preview-box .pv-lbl");
+        if (pvLbls.length >= 3) {
+          pvLbls[0].textContent = t("pvRowsLbl");
+          pvLbls[1].textContent = t("pvDaysLbl");
+          pvLbls[2].textContent = t("pvSecPageLbl");
+        }
+        setText($("submitAddHoursBtn"), t("submitAddBtn"));
+
+        // Books view
+        $("bookSearchInput").placeholder = t("phSearchBooks");
+        const sortOpts = $("bookSortSelect").options;
+        if (sortOpts.length >= 4) {
+          sortOpts[0].textContent = t("sortTime");
+          sortOpts[1].textContent = t("sortRecent");
+          sortOpts[2].textContent = t("sortTitle");
+          sortOpts[3].textContent = t("sortHighlights");
+        }
+
+        // Sessions view
+        setText($("filterAllBtn"), t("filterAllRows"));
+        setText($("filterSpikesBtn"), t("filterSpikes"));
+        setText($("trimSpikesBtn"), t("trimSpikes"));
+
+        // Book Modal
+        setText($("bookModalTitle"), t("editBookTitle"));
+        setFieldLabel("editBookTitle", t("lblTitle"));
+        setFieldLabel("editBookAuthors", t("lblAuthors"));
+        setFieldLabel("editBookSeries", t("lblSeries"));
+        setFieldLabel("editBookLang", t("lblLanguage"));
+        setFieldLabel("editBookPages", t("lblPages"));
+        setFieldLabel("editBookHighlights", t("lblHighlights"));
+        setFieldLabel("editBookNotes", t("lblNotes"));
+        const mergeLbl = $("mergeTargetSelect")?.closest("label.field");
+        if (mergeLbl && mergeLbl.childNodes[0]) mergeLbl.childNodes[0].textContent = t("lblMergeInto") + " ";
+        setText($("mergeBookBtn"), t("mergeBtnShort"));
+        setText($("deleteBookBtn"), t("deleteBook"));
+        setText($("quickAddFromBookBtn"), t("quickAdd"));
+        setText($("saveBookBtn"), t("saveChanges"));
+
+        // Export Modal
+        setText($("exportModalTitle"), t("exportModalTitle"));
+        setHtml(document.querySelector("#exportModal .notice-amber > div:last-child"), t("exportWarn"));
+        const diffLbls = document.querySelectorAll("#exportModal .diff-card .d-lbl");
+        if (diffLbls.length >= 4) {
+          diffLbls[0].textContent = t("diffBooksLbl");
+          diffLbls[1].textContent = t("diffHoursLbl");
+          diffLbls[2].textContent = t("diffRowsLbl");
+          diffLbls[3].textContent = t("diffChangesLbl");
+        }
+        setText($("downloadSqliteBtn"), t("dlEditedBtn"));
+        setText($("downloadBackupBtn"), t("dlBackupBtn"));
+        setText($("downloadCsvBtn"), t("dlCsvBtn"));
+
+        // Merge Modal
+        setText($("mergeModalTitle"), t("mergeModalTitle"));
+        const mDiffLbls = document.querySelectorAll("#mergeModal .diff-card .d-lbl");
+        if (mDiffLbls.length >= 4) {
+          mDiffLbls[0].textContent = t("mergeBooksLbl");
+          mDiffLbls[1].textContent = t("mergeTimeLbl");
+          mDiffLbls[2].textContent = t("mergeRowsAddedLbl");
+          mDiffLbls[3].textContent = t("mergeRowsDupesLbl");
+        }
+        const mNote = document.querySelector("#mergeModal > .modal > p:last-of-type");
+        setHtml(mNote, t("mergeNote"));
+        setText(document.querySelector('#mergeModal [data-close-modal="mergeModal"].btn-primary'), t("doneBtn"));
+
+        // Format limits & Kobo/Boox modals
+        setText($("formatLimitsTitle"), t("formatLimitsTitle"));
+        setHtml($("formatLimitsBody"), t("formatLimitsBody"));
+        setText($("koboModalTitle"), t("koboModalTitle"));
+        setHtml($("koboLimitsNotice"), t("koboLimitsNotice"));
+        setText($("koboLblBooks"), t("koboLblBooks"));
+        setText($("koboLblHours"), t("koboLblHours"));
+        setText($("koboLblReal"), t("koboLblReal"));
+        setText($("koboLblBackfill"), t("koboLblBackfill"));
+        setText($("koboCancelBtn"), t("cancelBtn"));
+        setText($("koboConfirmBtn"), t("koboConfirmBtn"));
+
+        // Confirm Modal cancel button
+        setText(document.querySelector('#confirmModal [data-close-modal="confirmModal"].btn-ghost'), t("cancelBtn"));
+
+        renderAll();
+      }
+
+      /* =========================================================
+       * 7. Event Wiring
+       * ========================================================= */
+
+      // Theme toggle (persisted safely in try/catch)
+      try {
+        if (localStorage.getItem("ko_editor_theme") === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+
+      // Language toggle (persisted safely in try/catch)
+      try {
+        const savedLang = localStorage.getItem("ko_editor_lang");
+        if (savedLang === "zh-TW" || savedLang === "en") state.lang = savedLang;
+      } catch (e) {}
+
+      $("langBtn").addEventListener("click", () => {
+        state.lang = state.lang === "zh-TW" ? "en" : "zh-TW";
+        try { localStorage.setItem("ko_editor_lang", state.lang); } catch (e) {}
+        applyLanguage();
+      });
+
+      $("themeBtn").addEventListener("click", () => {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const next = isDark ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("ko_editor_theme", next); } catch (e) {}
+      });
+
+      // Tabs
+      document.querySelectorAll("[data-tab]").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // File Loading
+      function handleFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const bytes = new Uint8Array(reader.result);
+            const { books, stats } = readSQLiteDatabase(reader.result);
+            loadIntoState(file.name, bytes, books, stats);
+            toast(`Loaded ${books.length} books & ${stats.length.toLocaleString()} rows`);
+          } catch (err) {
+            toast("Error: " + err.message);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      $("pickFileBtn").addEventListener("click", () => $("fileInput").click());
+      $("switchFileBtn").addEventListener("click", () => $("fileInput").click());
+      $("mergeFileBtn").addEventListener("click", () => $("mergeFileInput").click());
+      $("goMergeBtn").addEventListener("click", () => $("mergeFileInput").click());
+      $("fileInput").addEventListener("change", (e) => {
+        if (e.target.files && e.target.files.length) handleMultipleFiles(e.target.files, false);
+        e.target.value = "";
+      });
+      $("mergeFileInput").addEventListener("change", (e) => {
+        if (e.target.files && e.target.files.length) handleMultipleFiles(e.target.files, true);
+        e.target.value = "";
+      });
+      $("loadDemoBtn").addEventListener("click", loadDemoData);
+
+      $("koboConfirmBtn").addEventListener("click", () => {
+        if (!state.pendingKobo) return;
+        const { sourceName, parsed } = state.pendingKobo;
+        state.pendingKobo = null;
+        closeModal("koboModal");
+        if (!state.loaded) {
+          loadIntoState(sourceName + " (Kobo)", null, parsed.books, parsed.stats);
+          toast(t("toastLoaded")(parsed.books.length, parsed.stats.length.toLocaleString()));
+        } else {
+          mergeIntoState(sourceName + " (Kobo)", parsed.books, parsed.stats);
+        }
+      });
+
+      const dz = $("dropzone");
+      dz.addEventListener("click", (e) => {
+        if (e.target.tagName !== "BUTTON") $("fileInput").click();
+      });
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files.length) handleMultipleFiles(e.dataTransfer.files, false);
+      });
+
+      // Undo & Quick Actions
+      $("undoBtn").addEventListener("click", undo);
+      $("exportTopBtn").addEventListener("click", openExportModal);
+      $("quickAddBtn").addEventListener("click", () => switchTab("add"));
+      $("goAddBtn").addEventListener("click", () => switchTab("add"));
+      $("goSpikesBtn").addEventListener("click", () => {
+        state.sessionFilterMode = "spikes";
+        $("filterAllBtn").classList.remove("active");
+        $("filterSpikesBtn").classList.add("active");
+        switchTab("sessions");
+      });
+      $("recalcBtn").addEventListener("click", () => {
+        pushUndo();
+        recalculateTotals();
+        renderAll();
+        toast(t("toastRecalc"));
+      });
+
+      // Add Hours Form
+      $("modeExistingBook").addEventListener("click", () => {
+        state.addBookMode = "existing";
+        $("modeExistingBook").classList.add("active");
+        $("modeNewBook").classList.remove("active");
+        $("existingBookFields").classList.remove("hidden");
+        $("newBookFields").classList.add("hidden");
+      });
+      $("modeNewBook").addEventListener("click", () => {
+        state.addBookMode = "new";
+        $("modeNewBook").classList.add("active");
+        $("modeExistingBook").classList.remove("active");
+        $("newBookFields").classList.remove("hidden");
+        $("existingBookFields").classList.add("hidden");
+      });
+      $("dateModeSingle").addEventListener("click", () => {
+        state.dateMode = "single";
+        $("dateModeSingle").classList.add("active");
+        $("dateModeRange").classList.remove("active");
+        $("singleDateFields").classList.remove("hidden");
+        $("rangeDateFields").classList.add("hidden");
+        updateAddPreview();
+      });
+      $("dateModeRange").addEventListener("click", () => {
+        state.dateMode = "range";
+        $("dateModeRange").classList.add("active");
+        $("dateModeSingle").classList.remove("active");
+        $("rangeDateFields").classList.remove("hidden");
+        $("singleDateFields").classList.add("hidden");
+        updateAddPreview();
+      });
+      document.querySelectorAll("[data-preset-min]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const total = parseInt(btn.dataset.presetMin, 10);
+          $("addHoursInput").value = Math.floor(total / 60);
+          $("addMinsInput").value = total % 60;
+          updateAddPreview();
+        });
+      });
+      ["addHoursInput", "addMinsInput", "addDateSingle", "addDateStart", "addDateEnd"].forEach(id => {
+        $(id).addEventListener("input", updateAddPreview);
+      });
+      $("submitAddHoursBtn").addEventListener("click", handleAddReadingHours);
+
+      // Books filters
+      $("bookSearchInput").addEventListener("input", renderBooks);
+      $("bookSortSelect").addEventListener("change", renderBooks);
+
+      // Sessions filters
+      $("sessionBookFilter").addEventListener("change", () => { state.sessionPageLimit = 60; renderSessions(); });
+      $("sessionDateFilter").addEventListener("change", () => { state.sessionPageLimit = 60; renderSessions(); });
+      $("filterAllBtn").addEventListener("click", () => {
+        state.sessionFilterMode = "all";
+        $("filterAllBtn").classList.add("active");
+        $("filterSpikesBtn").classList.remove("active");
+        renderSessions();
+      });
+      $("filterSpikesBtn").addEventListener("click", () => {
+        state.sessionFilterMode = "spikes";
+        $("filterSpikesBtn").classList.add("active");
+        $("filterAllBtn").classList.remove("active");
+        renderSessions();
+      });
+      $("trimSpikesBtn").addEventListener("click", () => {
+        const spikes = state.stats.filter(s => s.duration > 600);
+        if (!spikes.length) return;
+        openConfirmModal(
+          t("confirmCapTitle"),
+          t("confirmCapBody")(spikes.length),
+          t("confirmCapOk"),
+          () => {
+            pushUndo();
+            for (const s of spikes) s.duration = 300;
+            recalculateTotals();
+            renderAll();
+            toast(t("toastCapped")(spikes.length));
+          }
+        );
+      });
+
+      // Book Modal Actions
+      $("saveBookBtn").addEventListener("click", () => {
+        const b = state.books.find(x => x.id === state.editingBookId);
+        if (!b) return;
+        pushUndo();
+        b.title = $("editBookTitle").value.trim() || "Untitled";
+        b.authors = $("editBookAuthors").value.trim();
+        b.series = $("editBookSeries").value.trim();
+        b.language = $("editBookLang").value.trim();
+        b.pages = Math.max(0, parseInt($("editBookPages").value, 10) || 0);
+        b.highlights = Math.max(0, parseInt($("editBookHighlights").value, 10) || 0);
+        b.notes = Math.max(0, parseInt($("editBookNotes").value, 10) || 0);
+        closeModal("bookModal");
+        renderAll();
+        toast(t("toastSavedBook"));
+      });
+
+      $("quickAddFromBookBtn").addEventListener("click", () => {
+        const id = state.editingBookId;
+        closeModal("bookModal");
+        state.addBookMode = "existing";
+        $("modeExistingBook").classList.add("active");
+        $("modeNewBook").classList.remove("active");
+        $("existingBookFields").classList.remove("hidden");
+        $("newBookFields").classList.add("hidden");
+        populateBookDropdowns();
+        $("addBookSelect").value = String(id);
+        switchTab("add");
+      });
+
+      $("mergeBookBtn").addEventListener("click", () => {
+        const srcId = state.editingBookId;
+        const dstId = Number($("mergeTargetSelect").value);
+        if (!dstId || dstId === srcId) {
+          toast(t("toastSelectMerge"));
+          return;
+        }
+        const src = state.books.find(b => b.id === srcId);
+        const dst = state.books.find(b => b.id === dstId);
+        if (!src || !dst) return;
+        openConfirmModal(
+          t("confirmMergeTitle"),
+          t("confirmMergeBody")(src.title, dst.title),
+          t("confirmMergeOk"),
+          () => {
+            pushUndo();
+            const existing = new Set(
+              state.stats.filter(s => s.id_book === dstId).map(s => `${s.page}:${s.start_time}`)
+            );
+            const nextStats = [];
+            for (const s of state.stats) {
+              if (s.id_book === srcId) {
+                const key = `${s.page}:${s.start_time}`;
+                if (!existing.has(key)) {
+                  existing.add(key);
+                  s.id_book = dstId;
+                  nextStats.push(s);
+                }
+              } else {
+                nextStats.push(s);
+              }
+            }
+            state.stats = nextStats;
+            dst.highlights = (dst.highlights || 0) + (src.highlights || 0);
+            dst.notes = (dst.notes || 0) + (src.notes || 0);
+            state.books = state.books.filter(b => b.id !== srcId);
+            recalculateTotals(dstId);
+            closeModal("bookModal");
+            renderAll();
+            toast(t("toastMergedBook")(dst.title));
+          }
+        );
+      });
+
+      $("deleteBookBtn").addEventListener("click", () => {
+        const b = state.books.find(x => x.id === state.editingBookId);
+        if (!b) return;
+        openConfirmModal(
+          t("confirmDelTitle"),
+          t("confirmDelBody")(b.title),
+          t("confirmDelOk"),
+          () => {
+            pushUndo();
+            state.books = state.books.filter(x => x.id !== b.id);
+            state.stats = state.stats.filter(s => s.id_book !== b.id);
+            closeModal("bookModal");
+            renderAll();
+            toast(t("toastDeletedBook")(b.title));
+          }
+        );
+      });
+
+      // Export Modal Actions
+      $("downloadSqliteBtn").addEventListener("click", () => {
+        try {
+          recalculateTotals();
+          const bytes = writeSQLiteDatabase(state.books, state.stats);
+          const blob = new Blob([bytes], { type: "application/x-sqlite3" });
+          triggerDownload(blob, "statistics.sqlite3");
+          toast(t("toastDlEdited"));
+        } catch (err) {
+          toast(t("toastExportFail")(err.message));
+        }
+      });
+
+      $("downloadBackupBtn").addEventListener("click", () => {
+        if (!state.originalBytes) return;
+        const blob = new Blob([state.originalBytes], { type: "application/x-sqlite3" });
+        triggerDownload(blob, "statistics.backup.sqlite3");
+        toast(t("toastDlBackup"));
+      });
+
+      $("downloadCsvBtn").addEventListener("click", () => {
+        const header = ["id", "title", "authors", "series", "pages", "total_read_pages", "total_read_hours", "highlights", "notes", "last_open"].join(",");
+        const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const lines = state.books.map(b => [
+          b.id, esc(b.title), esc(b.authors), esc(b.series), b.pages || 0,
+          b.total_read_pages || 0, ((b.total_read_time || 0) / 3600).toFixed(2),
+          b.highlights || 0, b.notes || 0, b.last_open ? toLocalDateKey(b.last_open) : ""
+        ].join(","));
+        const blob = new Blob([[header, ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
+        triggerDownload(blob, "koreader-books-summary.csv");
+        toast(t("toastDlCsv"));
+      });
+
+      // Modal closing
+      document.querySelectorAll("[data-close-modal]").forEach(btn => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+      });
+      document.querySelectorAll(".modal-backdrop").forEach(bd => {
+        bd.addEventListener("click", (e) => {
+          if (e.target === bd) bd.classList.remove("open");
+        });
+      });
+      $("confirmOkBtn").addEventListener("click", () => {
+        const cb = state.confirmCallback;
+        state.confirmCallback = null;
+        closeModal("confirmModal");
+        if (cb) cb();
+      });
+
+      initAddFormDefaults();
+      updateAddPreview();
+      applyLanguage();
+    })();
+  </script>
+</body>
+</html>
