@@ -2,6 +2,8 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
+Disclaimer: This tool was developed entirely by Gemini. The user is solely responsible for providing direction and guidance.
+
 A **100% offline, single-file mobile-friendly web app** for editing, cleaning, and merging e-reader reading statistics right in your browser—built with a pure-JavaScript SQLite3 reader and writer. No uploads, no servers, no external scripts, and zero internet required after opening.
 
 Works smoothly on **Android, iPhone, iPad, and desktop** browsers (and pairs seamlessly with **KOReader Wrapped**).
