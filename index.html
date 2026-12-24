@@ -2175,13 +2175,18 @@
           if (targetBookId !== null && s.id_book !== targetBookId) continue;
           let rec = byBook.get(s.id_book);
           if (!rec) {
-            rec = { time: 0, pages: new Set(), last: 0 };
+            rec = { time: 0, pages: new Set(), last: 0, latestRealTotalPages: 0, latestRealTs: -1 };
             byBook.set(s.id_book, rec);
           }
           rec.time += Math.max(0, s.duration);
           rec.pages.add(s.page);
           const endTs = s.start_time + Math.max(0, s.duration);
           if (endTs > rec.last) rec.last = endTs;
+          const tp = Number(s.total_pages) || 0;
+          if (tp > 0 && tp !== 1000 && s.start_time >= rec.latestRealTs) {
+            rec.latestRealTs = s.start_time;
+            rec.latestRealTotalPages = tp;
+          }
         }
         for (const b of state.books) {
           if (targetBookId !== null && b.id !== targetBookId) continue;
@@ -2190,6 +2195,9 @@
             b.total_read_time = rec.time;
             b.total_read_pages = rec.pages.size;
             b.last_open = Math.max(b.last_open || 0, rec.last);
+            if ((!b.pages || b.pages === 1000) && rec.latestRealTotalPages > 0) {
+              b.pages = rec.latestRealTotalPages;
+            }
           } else {
             b.total_read_time = 0;
             b.total_read_pages = 0;
@@ -2448,7 +2456,7 @@
             <div class="book-item" data-edit-book="${b.id}">
               <div class="book-info">
                 <div class="book-title">${escapeHtml(b.title)}</div>
-                <div class="book-author">${escapeHtml(b.authors || t("unknownAuthor"))}${b.series ? " · " + escapeHtml(b.series) : ""}</div>
+                <div class="book-author">${escapeHtml(isPlaceholderMeta(b.authors) ? t("unknownAuthor") : b.authors)}${b.series ? " · " + escapeHtml(b.series) : ""}</div>
                 <div class="book-meta">
                   <span>${b.total_read_pages}${b.pages ? "/" + b.pages : ""} ${t("pagesLabel")}</span>
                   ${b.highlights ? `<span>${b.highlights} ${t("highlightsLabel")}</span>` : ""}
@@ -2808,6 +2816,34 @@
         return String(val || "").trim().toLowerCase().replace(/\s+/g, " ");
       }
 
+      const METADATA_PLACEHOLDERS = new Set([
+        "", "n/a", "na", "none", "null", "unknown", "unknown author", "無作者", "未知作者"
+      ]);
+
+      function isPlaceholderMeta(val) {
+        return METADATA_PLACEHOLDERS.has(normalizeKeyPart(val));
+      }
+
+      function pickPreferredMeta(existingVal, incomingVal) {
+        const eReal = !isPlaceholderMeta(existingVal);
+        const iReal = !isPlaceholderMeta(incomingVal);
+        if (eReal && !iReal) return existingVal;
+        if (!eReal && iReal) return incomingVal;
+        return eReal ? existingVal : (existingVal || incomingVal || "");
+      }
+
+      function choosePreferredPages(existingPages, incomingPages) {
+        const a = Number(existingPages) || 0;
+        const b = Number(incomingPages) || 0;
+        if (a <= 0) return b;
+        if (b <= 0) return a;
+        const aNorm = a === 1000;
+        const bNorm = b === 1000;
+        if (!aNorm && bNorm) return a;
+        if (aNorm && !bNorm) return b;
+        return Math.max(a, b);
+      }
+
       function mergeIntoState(sourceLabel, incomingBooks, incomingStats) {
         const prevTotalSec = state.stats.reduce((a, r) => a + Math.max(0, r.duration), 0);
         pushUndo();
@@ -2833,14 +2869,14 @@
 
           if (target) {
             booksMatched++;
-            if (!target.authors && ib.authors) target.authors = ib.authors;
-            if (!target.series && ib.series) target.series = ib.series;
-            if (!target.language && ib.language) target.language = ib.language;
+            target.authors = pickPreferredMeta(target.authors, ib.authors);
+            target.series = pickPreferredMeta(target.series, ib.series);
+            target.language = pickPreferredMeta(target.language, ib.language);
             if (!target.md5 && ib.md5) {
               target.md5 = ib.md5;
               byMd5.set(ib.md5.trim().toLowerCase(), target);
             }
-            target.pages = Math.max(target.pages || 0, ib.pages || 0);
+            target.pages = choosePreferredPages(target.pages, ib.pages);
             target.highlights = Math.max(target.highlights || 0, ib.highlights || 0);
             target.notes = Math.max(target.notes || 0, ib.notes || 0);
             target.last_open = Math.max(target.last_open || 0, ib.last_open || 0);
